@@ -199,13 +199,18 @@ const get=async(tx,ty)=>{const k=tx+'/'+ty;if(cache.has(k))return cache.get(k);c
 for(let i=0;l&&i<l.length&&out.length<3500;i++){const f=l.feature(i);if(f.type!=3)continue;const h=f.properties.render_height||8;for(const w of f.loadGeometry()){let area=0;for(let j=0;j<w.length-1;j++)area+=w[j].x*w[j+1].y-w[j+1].x*w[j].y;if(area<=0||w.length<4||out.length>=3500)continue;
 const pts=w.slice(0,-1).map(v=>loc(...geoOf(tx+v.x/l.extent,ty+v.y/l.extent)));if(pts.some(([x,z])=>(Math.abs(x)<RW.w/2+60&&z<600&&z>450-L-150)||inKit(x,z)))continue;const xs=pts.map(a=>a[0]),zs=pts.map(a=>a[1]);out.push({p:pts,h,x0:M.min(...xs),x1:M.max(...xs),z0:M.min(...zs),z1:M.max(...zs)})}}
 cache.set(k,out);if(cache.size>90)cache.delete(cache.keys().next().value);return out};
-const build=walls=>{const pos=[],colr=[];walls.forEach((b,k)=>{const{p}=b;if(b.g==null){b.g=groundH(p[0][0],p[0][1]);b.h+=b.g}const h=b.h,c=cols[k%4],v=(a,y)=>{pos.push(a[0],y<h?y+b.g:y,a[1]);colr.push(c.r,c.g,c.b)};p.forEach((a,i)=>{const b=p[(i+1)%p.length];v(a,-1.5);v(b,-1.5);v(b,h);v(a,-1.5);v(b,h);v(a,h)});for(const t of THREE.ShapeUtils.triangulateShape(p.map(a=>new THREE.Vector2(a[0],a[1])),[]))for(const i of t)v(p[i],h)});
-const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colr,3));g.computeVertexNormals();return new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}))};
+const tex=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,256,256);for(let y=0;y<4;y++){g.fillStyle='#c9c5bd';g.fillRect(0,y*64+58,256,6);for(let x=0;x<4;x++){g.fillStyle=(x*7+y*3)%5?'#3d5a73':'#7fa4bd';g.fillRect(x*64+14,y*64+12,36,40);g.fillStyle='#dfe6ea';g.fillRect(x*64+31,y*64+12,3,40)}}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=R.capabilities.getMaxAnisotropy();return t})();
+const roofs=[0x9a8f85,0xb5654a,0x6f7a84,0xc9c3b6,0x8a5a48].map(c=>new THREE.Color(c));
+const build=walls=>{const W={p:[],c:[],u:[]},T={p:[],c:[]},put=(o,a,y,c)=>{o.p.push(a[0],y,a[1]);o.c.push(c.r,c.g,c.b)};
+walls.forEach((w,k)=>{const{p}=w;if(w.g==null){w.g=groundH(p[0][0],p[0][1]);w.h+=w.g}const h=w.h,lo=w.g-1.5,top=(h-w.g)/12,c=cols[k%4],roof=roofs[(k*7)%5];
+p.forEach((a,i)=>{const b=p[(i+1)%p.length],u=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/12));for(const[q,y,x,v]of[[a,lo,0,0],[b,lo,u,0],[b,h,u,top],[a,lo,0,0],[b,h,u,top],[a,h,0,top]]){put(W,q,y,c);W.u.push(x,v)}});
+for(const t of THREE.ShapeUtils.triangulateShape(p.map(a=>new THREE.Vector2(a[0],a[1])),[]))for(const i of t)put(T,p[i],h,roof)});
+const group=new THREE.Group();for(const o of[W,T]){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(o.c,3));if(o.u)g.setAttribute('uv',new THREE.Float32BufferAttribute(o.u,2));g.computeVertexNormals();group.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,map:o.u?tex:null})))}return group};
 const tick=()=>{if(job!==mapJob)return;setTimeout(tick,400);const p=s.pos,w=450-p.z,a=la+(-p.x*Math.sin(H)+w*Math.cos(H))/110540,b=lo+(p.x*Math.cos(H)+w*Math.sin(H))/kx;
 const key=Math.round(a*10)+','+Math.round(b*10);if(key!=cell){cell=key;landmarks(a,b,loc,job)}
 C.getWorldDirection(dir);const dl=Math.hypot(dir.x,dir.z)||1,[cx,cy]=tileOf(a,b),want=[],keep=new Set();
 for(let tx=cx-3;tx<=cx+3;tx++)for(let ty=cy-3;ty<=cy+3;ty++){const[x,z]=loc(...geoOf(tx+.5,ty+.5)),d=Math.hypot(x-p.x,z-p.z),face=((x-p.x)*dir.x+(z-p.z)*dir.z)/(dl*(d||1)),k=tx+'/'+ty;
-if(d<1800||(d<4800&&face>.35))want.push({k,tx,ty,d});if(d<2400||(d<5600&&face>.1))keep.add(k)}
+if(d<(HD?2400:1800)||(d<(HD?6000:4800)&&face>.35))want.push({k,tx,ty,d});if(d<(HD?3000:2400)||(d<(HD?6800:5600)&&face>.1))keep.add(k)}
 for(const[k,t]of live)if(t&&!keep.has(k)){bg.remove(t.mesh);free(t.mesh);live.delete(k);dirty=true}
 for(const{k,tx,ty}of want.sort((a,b)=>a.d-b.d)){if(busy>=3)break;if(live.has(k))continue;busy++;live.set(k,null);
 get(tx,ty).then(walls=>{if(job!==mapJob)return;const mesh=build(walls);bg.add(mesh);live.set(k,{mesh,walls});dirty=true;if(first){first=false;o.ready()}}).catch(()=>live.delete(k)).finally(()=>busy--)}
@@ -213,7 +218,7 @@ if(dirty){dirty=false;solids=[...live.values()].flatMap(t=>t?t.walls:[])}};tick(
 // real hills and mountains from free AWS Terrain Tiles, flattened around the runway and flying circuit
 let terr=null;
 function groundH(x,z){if(!terr)return 0;const{d,N,half,cz}=terr,u=(x+half)/(2*half)*(N-1),v=(z-cz+half)/(2*half)*(N-1),i=Math.floor(u),j=Math.floor(v);if(i<0||j<0||i>=N-1||j>=N-1)return 0;const a=u-i,b=v-j,k=j*N+i;return(d[k]*(1-a)+d[k+1]*a)*(1-b)+(d[k+N]*(1-a)+d[k+N+1]*a)*b}
-async function terrain(job,la,lo,H,kx,cz,L,map){const n=2048,tiles=new Map(),N=321,half=24000,d=new Float32Array(N*N),sea=new Uint8Array(N*N),path=[[0,450],...WP.map(w=>[w[0],w[2]]),[0,450]],low=WP[0][1]*.5;
+async function terrain(job,la,lo,H,kx,cz,L,map){const n=2048,tiles=new Map(),N=481,half=24000,d=new Float32Array(N*N),sea=new Uint8Array(N*N),path=[[0,450],...WP.map(w=>[w[0],w[2]]),[0,450]],low=WP[0][1]*.5;
 const height=async(x,z)=>{const w=450-z,a=(la+(-x*Math.sin(H)+w*Math.cos(H))/110540)/57.3,b=lo+(x*Math.cos(H)+w*Math.sin(H))/kx,X=(b+180)/360*n,Y=(1-Math.log(Math.tan(a)+1/Math.cos(a))/Math.PI)/2*n,tx=Math.floor(X),ty=Math.floor(Y),k=tx+'/'+ty;
 if(!tiles.has(k))tiles.set(k,fetch('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/11/'+((tx+n)%n)+'/'+ty+'.png').then(async q=>{if(!q.ok)throw 0;const im=await createImageBitmap(await q.blob(),{colorSpaceConversion:'none'}),c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);return g.getImageData(0,0,256,256).data}));
 const px=await tiles.get(k),o=(Math.floor((Y-ty)*256)*256+Math.floor((X-tx)*256))*4;return px[o]*256+px[o+1]+px[o+2]/256-32768};
@@ -221,7 +226,14 @@ const zero=await height(0,450-L/2),jobs=[];for(let j=0;j<N;j++)for(let i=0;i<N;i
 if(h>low&&Math.abs(x)<9000&&Math.abs(z-cz)<9000)for(let s=1;s<path.length;s++){const[ax,az]=path[s-1],dx=path[s][0]-ax,dz=path[s][1]-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1))),q=Math.hypot(x-ax-dx*t,z-az-dz*t);if(q<600){h=low;break}}d[j*N+i]=h;sea[j*N+i]=e<=0}))}
 await Promise.all(jobs);if(job!==mapJob)return;terr={d,N,half,cz};
 const sheet=(size,seg,drop,mat,paint)=>{const g=new THREE.PlaneGeometry(size,size,seg,seg);g.rotateX(-Math.PI/2);const p=g.attributes.position,col=[];for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i)+cz,h=groundH(x,z);let y=h-drop;if(paint){const q=Math.round((x+half)/(2*half)*(N-1)),r=Math.round((z-cz+half)/(2*half)*(N-1)),c=new THREE.Color(sea[r*N+q]?0x2f7fb5:h>1800?0xeef2f5:h>900?0x8d8578:h>250?0x4f7a45:0x83a862);col.push(c.r,c.g,c.b);if(Math.abs(x)<7800&&Math.abs(z-cz)<7800)y-=60}p.setXYZ(i,x,y,z)}if(paint)g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();envg.add(new THREE.Mesh(g,mat))};
-sheet(16000,160,1.5,new THREE.MeshLambertMaterial({map}),false);sheet(2*half,N-1,4,new THREE.MeshLambertMaterial({vertexColors:true}),true)}
+sheet(16000,320,1.5,new THREE.MeshLambertMaterial({map}),false);sheet(2*half,N-1,4,new THREE.MeshLambertMaterial({vertexColors:true}),true)}
+// 3D trees wherever the real map shows woods
+function mapTrees(found,cz){const areas=[];for(const l of found)l('landcover',(rings,q,type)=>{if(type!=3)return;const gap=q.class=='wood'?13:q.subclass=='park'?32:0;if(!gap)return;const pts=rings.flat(),xs=pts.map(a=>a[0]),zs=pts.map(a=>a[1]),x0=M.max(-3000,M.min(...xs)),x1=M.min(3000,M.max(...xs)),z0=M.max(cz-3000,M.min(...zs)),z1=M.min(cz+3000,M.max(...zs));if(x1>x0&&z1>z0)areas.push({rings,gap,x0,x1,z0,z1})});
+const inside=(x,z,rings)=>{let c=false;for(const r of rings)for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[i],[u,v]=r[j];if(b>z!=v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c};
+const max=HD?9000:2500,spots=[],total=areas.reduce((t,a)=>t+(a.x1-a.x0)*(a.z1-a.z0)/(a.gap*a.gap),0),keep=M.min(1,max/(total||1));
+for(const a of areas){const n=(a.x1-a.x0)*(a.z1-a.z0)/(a.gap*a.gap)*keep;for(let i=0;i<n+M.random()-1&&spots.length<max;i++){const x=a.x0+M.random()*(a.x1-a.x0),z=a.z0+M.random()*(a.z1-a.z0);if(M.abs(x)<RW.w/2+120&&z<750&&z>450-RW.len-300)continue;if(inside(x,z,a.rings))spots.push([x,z])}}
+if(!spots.length)return;const m=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(4,0),new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),spots.length),o=new THREE.Object3D(),c=new THREE.Color();
+spots.forEach(([x,z],i)=>{const k=.7+M.random()*.7;o.position.set(x,groundH(x,z)-1.1+4*k,z);o.scale.set(k,k*1.3,k);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,c.setHSL(.27+M.random()*.06,.45,.22+M.random()*.12))});m.frustumCulled=false;envg.add(m)}
 async function real(){const job=++mapJob;const base=flat(20000,20000,0,-.6,0,null);base.material.color.set(0x6f9a55);base.position.y=-5;envg.add(base);S.fog.color.set(0xcce8f7);
 const[la,lo]=RW.m||[RW.la,RW.lo],H=(RW.hh??RW.hdg)/57.3,kx=111320*Math.cos(la/57.3),L=RW.len,cz=450-L/2;
 const loc=(a,b)=>{const E=(b-lo)*kx,N=(a-la)*110540;return[E*Math.cos(H)-N*Math.sin(H),450-(E*Math.sin(H)+N*Math.cos(H))]};
@@ -242,6 +254,12 @@ if(job!=mapJob)return;
 const t=new THREE.CanvasTexture(cv);t.anisotropy=R.capabilities.getMaxAnisotropy();try{await terrain(job,la,lo,H,kx,cz,L,t)}catch(e){terr=null;envg.add(flat(16000,16000,0,-1.5,cz,t))}if(job!=mapJob)return;base.material.color.set(0xb9b8a4);
 if(Math.abs(la-51.47)<.03&&Math.abs(lo+.45)<.06)heathrow(loc,aprons);
 merge(envg,true);note_('OpenFreeMap © OpenMapTiles, data from OpenStreetMap');
+(async()=>{const found=[];await tiles(14,2,l=>found.push(l));if(job!=mapJob)return;const S_=6000,px=Math.min(HD?4096:2048,R.capabilities.maxTextureSize),f=px/S_,c=document.createElement('canvas');c.width=c.height=px;const d=c.getContext('2d');d.fillStyle='#b9b8a4';d.fillRect(0,0,px,px);d.lineCap=d.lineJoin='round';
+for(const[name,col]of[['landcover','#83a862'],['park','#6fa552'],['water','#2f7fb5'],['waterway','#2f7fb5'],['aeroway','#8b8f96'],['transportation','#f4f4f0']])for(const l of found)l(name,(rings,q,type)=>{if(q.brunnel=='tunnel'||q.class=='runway')return;d.beginPath();for(const r of rings)r.forEach(([x,z],i)=>d[i?'lineTo':'moveTo']((x+S_/2)*f,(z-cz+S_/2)*f));if(type==3){d.fillStyle=col;d.fill('evenodd')}else if(type==2){const wide=name=='waterway'?20:name=='aeroway'?23:/motorway|trunk|primary/.test(q.class)?18:/path|track/.test(q.class)?3:9;d.strokeStyle=name=='transportation'&&wide>12?'#f2c85b':col;d.lineWidth=wide*f;d.stroke();if(HD&&name=='transportation'&&wide>=9&&wide<23){d.setLineDash([6*f,8*f]);d.strokeStyle='#8d8f92';d.lineWidth=1;d.stroke();d.setLineDash([])}}});
+// fine grain so fields and streets don't look flat up close
+const n_=document.createElement('canvas');n_.width=n_.height=256;const ng=n_.getContext('2d');for(let i=0;i<9000;i++){ng.fillStyle=i%2?'#00000024':'#ffffff1c';ng.fillRect(M.random()*256,M.random()*256,2,2)}d.fillStyle=d.createPattern(n_,'repeat');d.fillRect(0,0,px,px);
+mapTrees(found,cz);
+const g=new THREE.PlaneGeometry(S_,S_,200,200);g.rotateX(-Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,groundH(p.getX(i),p.getZ(i)+cz)-1.1);g.computeVertexNormals();const t2=new THREE.CanvasTexture(c);t2.anisotropy=R.capabilities.getMaxAnisotropy();const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:t2,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.position.z=cz;envg.add(m)})().catch(()=>{});
 streamCity({job,VectorTile,Pbf,url,loc,la,lo,H,kx,L,ready:()=>fallback.forEach(o=>{free(o);envg.remove(o)})})}catch(e){if(job==mapJob)note_('Map unavailable: showing simple scenery')}}
 // no explosions near major landmarks: real places, plus wherever the game draws its own versions
 const LANDMARKS='51.5007,-.1246 51.5055,-.0754 51.5081,-.0759 48.8584,2.2945 48.853,2.3499 48.8738,2.295 40.6892,-74.0445 38.8895,-77.0353 38.8899,-77.0091 38.8977,-77.0365 38.871,-77.056 45.4248,-75.6999 35.6586,139.7454 35.7101,139.8107 39.9163,116.3972 55.752,37.6175 52.5163,13.3777 52.5208,13.4094 40.418,-3.7143 41.8902,12.4922 41.9022,12.4539 29.9792,31.1342 30.046,31.2243 24.7113,46.6744 25.1972,55.2744 24.4128,54.475 35.6997,51.338 35.7448,51.3753 28.6129,77.2295 28.6143,77.1996 13.75,100.4913 3.158,101.7117 1.2834,103.8607 -6.1754,106.8272 14.5826,120.9787 37.5512,126.9882 -35.308,149.1245 -41.2784,174.7767 -15.7997,-47.8645 -34.6037,-58.3816 19.427,-99.1677 23.1353,-82.3599 -12.046,-77.0305 4.5981,-74.0758 59.3275,18.0543 38.6916,-9.216 37.9715,23.7267 39.925,32.837 9.03,38.74 -1.2884,36.8233 47.507,19.0457 50.895,4.3415 48.2085,16.3731'.split(' ').map(a=>a.split(',').map(Number));
@@ -397,7 +415,7 @@ function fitSet(){}
 addEventListener('resize',()=>setTimeout(fitSet,100))
 function remember(){try{localStorage.skyRW=JSON.stringify(RW);localStorage.skyPlane=A.n;localStorage.skyCam=cam}catch(e){}}
 function menu(){reset();remember();let best=0;try{best=+localStorage.sky||0}catch(e){}
-panel('<h1>LANA’S SKIES</h1><p>The art of flight · version 30<br>'+RW.name+', runway '+RW.n+', '+Math.round(RW.len)+' m<br>Best score: '+best+' / 900</p>',[['Choose plane',()=>hangar()],['Airports',()=>airports([])],['Just fly ▶',quickStart],['Full flight (scored)',walk],['Missions',missions],['Settings',()=>settings(menu)]]);
+panel('<h1>LANA’S SKIES</h1><p>The art of flight · version 31<br>'+RW.name+', runway '+RW.n+', '+Math.round(RW.len)+' m<br>Best score: '+best+' / 900</p>',[['Choose plane',()=>hangar()],['Airports',()=>airports([])],['Just fly ▶',quickStart],['Full flight (scored)',walk],['Missions',missions],['Settings',()=>settings(menu)]]);
 const d=$('panel').lastChild;d.insertAdjacentHTML('beforebegin','<p id="wxline"></p>');liveLine();
 $('panel').insertAdjacentHTML('beforeend','<small>Map: <a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://openmaptiles.org" target="_blank">OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>. Weather: <a href="https://api.met.no" target="_blank">MET Norway</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>, simplified. Airports: OurAirports. Place names: Wikidata. Elevation: AWS Terrain Tiles (Mapzen).</small>');
 d.insertAdjacentHTML('beforebegin','<p><b>'+A.l+'</b><br>'+A.d+'</p>')}
@@ -933,7 +951,7 @@ const gam=V>3?M.asin(rel.y/V):0,al=s.th-gam,cr=.28;
 if(apOn||atOn)autoFly(dt,gam,al,kt);else atKt=kt;
 let CL=.3+5*M.min(al,cr)+A.cl[flaps],CD=.032+.054*CL*CL+A.cd[flaps]+(A.gear&&gear?.025:0);
 if(al>cr){CL*=M.max(.5,1-(al-cr)*4);CD+=(al-cr)*1.5}
-const rho=M.exp(-RW.el/8500),q=.5*1.225*rho*V*V*A.S,L=q*CL,D=q*CD,m=A.m,T=M.min((mix>.3?A.T*rho:0)*warnThrust()*thr*M.max(0,1-V/A.vm),s.air?D+m*9.81*climbMax()*(warnThrust()<1?.35:1)/M.max(V,1):1/0);
+const rho=M.exp(-RW.el/8500),q=.5*1.225*rho*V*V*A.S,L=q*CL,D=q*CD,m=A.m,T0=(mix>.3?A.T*rho:0)*warnThrust()*thr*M.max(0,1-V/A.vm),cap=s.air?D+m*9.81*climbMax()*(warnThrust()<1?.35:1)/M.max(V,1):1/0,T=T0>cap?cap+(T0-cap)*M.max(0,1-p.y/80):T0;
 const d=V>.1?rel.clone().divideScalar(V):new V3(M.sin(s.psi),0,-M.cos(s.psi));
 const right=d.clone().cross(new V3(0,1,0)).normalize(),up=right.clone().cross(d);
 if(s.air){
@@ -947,9 +965,9 @@ const fwd=new V3(M.sin(s.psi),0,-M.cos(s.psi));let u=M.max(0,v.dot(fwd));
 const fr=(.03+(RW.paved?0:.025)+(brake?(!fxsel&&wx==2?.22:.35):0))*M.max(0,9.81-L/m);u=M.max(0,u+((T-D)/m-fr)*dt);
 s.psi+=keys.r*.6*M.min(1,u/4)/(1+u/18)*dt;
 if(u>3)s.psi+=(WIND.x*M.cos(s.psi)+WIND.z*M.sin(s.psi))*.003*dt;
-s.th=V>20?M.max(0,M.min(tailTh,s.th+keys.y*.3*dt)):s.th*(1-3*dt);s.phi=0;
+s.th=V>20?M.max(M.min(0,s.th+.3*dt),M.min(M.max(tailTh,s.th-.3*dt),s.th+keys.y*.3*dt)):s.th*(1-3*dt);s.phi*=M.max(0,1-6*dt);
 v.set(M.sin(s.psi)*u,0,-M.cos(s.psi)*u);
-if(s.mode!='roll'&&L*M.cos(s.th)>m*9.81){if(s.mode=='taxi'){if(M.abs(p.x)<RW.w/2&&p.z<452&&p.z>448-RW.len&&M.cos(s.psi)>.95)s.mode='takeoff';else return finish(false,'Took off without lining up on the runway.')}s.air=true;v.y=.8}}
+if(s.mode!='roll'&&L*M.cos(s.th)>m*9.81){if(s.mode=='taxi'){if(M.abs(p.x)<RW.w/2&&p.z<452&&p.z>448-RW.len&&M.cos(s.psi)>.95)s.mode='takeoff';else return finish(false,'Took off without lining up on the runway.')}s.air=true;v.copy(fwd).multiplyScalar(M.max(0,u-W.dot(fwd))).add(W);v.y=.8}}
 p.addScaledVector(v,dt);
 if(planeHits())return finish(false,'Crashed into a building or mountain.');
 const onRw=M.abs(p.x)<RW.w/2+1&&p.z<452&&p.z>448-RW.len,paved=onRw||(p.x>14&&p.x<131&&p.z>364&&p.z<436)||(p.x>0&&p.x<85&&M.abs(p.z-420)<7)||inKit(p.x,p.z);
@@ -1091,7 +1109,7 @@ walk(body);hull=[...bins.values()].map(q=>q.multiply(P.scale));
 const low=M.min(...hull.map(q=>q.y));mainZ=M.max(...hull.filter(q=>q.y<low+.15).map(q=>q.z));
 const a=M.min(.2,...hull.filter(q=>q.z>mainZ+1).map(q=>M.atan2(q.y-low,q.z-mainZ)));tailTh=M.max(.09,a-.008)}
 function keepAboveGround(){if(hullKey!=A.n+(gearK==1))buildHull();
-if(!s.air&&s.mode!='menu'&&P.rotation.x>0)P.position.y+=mainZ*M.sin(P.rotation.x);
+if(s.mode!='menu'&&s.mode!='crash'&&P.rotation.x>0)P.position.y+=mainZ*M.sin(P.rotation.x)*M.max(0,1-M.max(0,s.pos.y)/4);
 const v=new V3();let low=1e9;for(const q of hull)low=M.min(low,v.copy(q).applyEuler(P.rotation).y+P.position.y);
 if(low<.02)P.position.y+=.02-low}
 let last=0;const dots=new THREE.InstancedMesh(new THREE.SphereGeometry(1,12,10),new THREE.MeshBasicMaterial({color:0x8fdcff,transparent:true,opacity:.92,fog:false}),260),dot=new THREE.Object3D();dots.frustumCulled=false;S.add(dots);
