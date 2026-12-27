@@ -911,6 +911,7 @@ for(const[mk,ids]of Object.entries(MAKERS)){const found=ids.filter(i=>plain(mk+'
 for(const i of found){const row=el('button','row'+(pi==i?' sel':''),'',list);el('b','',PL[i].l,row);el('small','',PL[i].d,row);row.onclick=()=>{pick(i);menu()}}}
 if(!list.children.length)el('p','','No match. Try another spelling.',list)};find.oninput=show;show()}
 let volFx=1,volCall=1;try{const v=k=>{const n=parseFloat(localStorage[k]);return n>=0&&n<=1?n:1};volFx=v('skyVolFx');volCall=v('skyVolCall')}catch(e){}
+function wake(){if(au&&au.c.state!='running'&&!document.hidden)au.c.resume().catch(()=>{})}
 function audio(){if(au){au.c.resume();return}try{if(navigator.audioSession)navigator.audioSession.type='playback';
 const c=new(window.AudioContext||window.webkitAudioContext)(),out=c.createDynamicsCompressor();fxBus=c.createGain(),callBus=c.createGain();fxBus.gain.value=volFx;callBus.gain.value=volCall;fxBus.connect(c.destination);callBus.connect(c.destination);out.connect(fxBus);
 const buf=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=M.random()*2-1;
@@ -923,7 +924,7 @@ addEventListener('pointerdown',e=>{audio();if(au&&!muted&&!sfxOff&&e.target.tagN
 let wasAir=false;
 function sounds(t){if(!au)return;const live=!muted&&!sfxOff&&!document.hidden&&!(flying()&&!$('panel').hidden)&&!['menu','end','crash'].includes(s.mode),set=(g,v)=>g.gain.setTargetAtTime(live?v:0,au.c.currentTime,.08);
 const thr=+$('thr').value/100,V=s.v.length(),on=mix>.3,f=A.hz*(1+thr*1.3);au.o1.frequency.value=f;au.o2.frequency.value=f*(A.twin?1.02:.5);au.lfo.frequency.value=f/3;au.lp.frequency.value=600+thr*1800;
-const duck=window.speechSynthesis&&speechSynthesis.speaking?.4:1;set(au.eng,on?(.12+thr*.2)*(A.jet?.25:1)*.4*duck:0);set(au.wind,(M.min(.35,V*V/7000)+(A.jet&&on?.12+thr*.45:0))*.4*duck);set(au.roll,!s.air&&V>.5?M.min(.9,V/25)*.5*duck:0);set(au.squeal,!s.air&&brake&&V>4?.12:0);
+const duck=window.speechSynthesis&&!IOS&&speechSynthesis.speaking?.4:1;set(au.eng,on?(.12+thr*.2)*(A.jet?.25:1)*.4*duck:0);set(au.wind,(M.min(.35,V*V/7000)+(A.jet&&on?.12+thr*.45:0))*.4*duck);set(au.roll,!s.air&&V>.5?M.min(.9,V/25)*.5*duck:0);set(au.squeal,!s.air&&brake&&V>4?.12:0);
 if(flaps!=oldF){oldF=flaps;au.until=t+700}set(au.motor,t<au.until?.09:0);
 if(wasAir&&!s.air&&live){au.hit(1500,.35,.9);au.hit(120,.5,1.5)}wasAir=!!s.air}
 function btn(t,fn){const b=document.createElement('button');b.textContent=t;b.onclick=()=>fn(b);$('top').append(b);return b}
@@ -1150,14 +1151,14 @@ lamps.visible=tod>0||wx==2;if(lamps.visible&&(lampRW!==RW||lampSolids!==solids))
 rain.visible=wx==2;if(rain.visible){const a=rainGeo.attributes.position.array;drops.forEach((d,i)=>{d[1]-=38*(dt||0);if(d[1]<-20)d[1]+=45;a.set([d[0],d[1],d[2],d[0]+.05,d[1]+1.1,d[2]],i*6)});rainGeo.attributes.position.needsUpdate=true;rain.position.copy(C.position)}}
 // voices, warnings, engine character and menu tune (all made here, no recordings)
 const family=()=>A.jet?(A.stick?'fbw':/^(7|E1)/.test(A.base||A.n)?'jet':'regional'):A.dash?'prop':'light';
-function speak(text,urgent,pitch=1){const y=window.speechSynthesis;if(muted||voxOff||!volCall||!y)return;if(urgent)y.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.volume=volCall;u.rate=urgent?1.2:1;u.pitch=pitch;y.speak(u)}
+function speak(text,urgent,pitch=1){const y=window.speechSynthesis;if(muted||voxOff||!volCall||!y)return;if(urgent)y.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.volume=volCall;u.rate=urgent?1.2:1;u.pitch=pitch;u.onstart=wake;u.onend=u.onerror=()=>{wake();setTimeout(wake,300)};y.speak(u)}
 addEventListener('pointerdown',()=>{if(window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(''))},{once:true});
 let fx2,lastMode='',lastAgl=0,warnAt=0,shakeAt=0,noteAt=0,beat=0,rotated=false;
 function tone(f,dur,v,type='sine',delay=0,to){const c=au.c,o=c.createOscillator(),g=c.createGain(),t=c.currentTime+delay;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(to||au.fxBus);o.start(t);o.stop(t+dur)}
-function extraSounds(t){if(muted){if(window.speechSynthesis)speechSynthesis.cancel()}if(!au)return;
+function extraSounds(t){if(IOS)wake();if(muted){if(window.speechSynthesis)speechSynthesis.cancel()}if(!au)return;
 if(!fx2){const c=au.c,o=c.createOscillator(),g=c.createGain();g.gain.value=0;o.connect(g);g.connect(au.fxBus);o.start();fx2={o,g}}
 const flying_=flying()&&$('panel').hidden&&!document.hidden,thr=+$('thr').value/100,fam=family();
-fx2.o.frequency.value=A.jet?900+thr*2200:A.dash?520+thr*380:200;fx2.g.gain.setTargetAtTime(!muted&&!sfxOff&&flying_&&mix>.3&&(A.jet||A.dash)?(.008+thr*.022)*(window.speechSynthesis&&speechSynthesis.speaking?.2:.45):0,au.c.currentTime,.15);
+fx2.o.frequency.value=A.jet?900+thr*2200:A.dash?520+thr*380:200;fx2.g.gain.setTargetAtTime(!muted&&!sfxOff&&flying_&&mix>.3&&(A.jet||A.dash)?(.008+thr*.022)*(window.speechSynthesis&&!IOS&&speechSynthesis.speaking?.2:.45):0,au.c.currentTime,.15);
 if(muted||sfxOff||document.hidden)return;
 if((s.mode=='menu'||s.mode=='end')&&t>noteAt){noteAt=t+480;const n=[0,4,7,11,7,4,2,5,9,12,9,5][beat%12];tone(262*2**(n/12),1.4,.035);if(beat%6==0)tone(beat%12?147:131,2.8,.04,'triangle');beat++}
 if(!flying_){if(s.mode=='menu'){lastMode='';rotated=false}return}
