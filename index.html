@@ -104,6 +104,16 @@ body.cock #top button{border:2px solid #142235;box-shadow:0 2px 8px #000a;font-w
 body.cock #side button.on,body.cock #top button.on,body.cock.looking #lk{background:#ffcf3f;color:#142235;text-shadow:none}
 body.looking>#top,body.looking #help,body.looking #msg{opacity:.7!important}
 body.looking #hud{opacity:.75}
+
+/* organised settings in both orientations */
+body #panel.set{justify-content:flex-start;overflow-y:auto;background:#0b1a2df5;z-index:5}
+body #panel.set>h2{margin:4px 0 8px;flex:none}
+body #panel.set>div{display:grid;flex:none;width:100%;max-width:900px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:stretch}
+body #panel.set section{display:flex;flex-direction:column;gap:6px;background:#17304f;border-radius:12px;padding:8px}
+body #panel.set section p{margin:0;color:#ffcf3f}
+body #panel.set section button{margin:0;width:100%;min-height:44px;padding:8px 6px;white-space:normal}
+body #panel.set .vol{grid-column:1/-1}
+body #panel.set>div>button{grid-column:1/-1;position:sticky;bottom:0;margin:0;min-height:44px}
 </style></head><body>
 <canvas id="g"></canvas><canvas id="dash" width="1800" height="300"></canvas><div id="msg"></div><div id="job" hidden></div><div id="help" hidden></div>
 <div id="ctl"><div id="top"></div><input id="thr" type="range" min="0" max="100" value="0" hidden><div class="pp" id="pwr" style="left:8px"><u></u><i></i><b></b><span>Throttle</span></div><div class="pp" id="mix" style="left:68px"><u></u><i></i><b></b><span>Mixture</span></div><div id="flap"><em style="top:6px">0°</em><em style="top:44px">10°</em><em style="top:82px">20°</em><em style="top:120px">30°</em><b></b></div>
@@ -350,7 +360,7 @@ const slide=(label,get,set,key,test)=>{const w=document.createElement('label'),t
 slide('Engine & music',()=>volFx,v=>{volFx=v;if(au)au.fxBus.gain.value=v},'skyVolFx',()=>au&&au.hit(600,.3,1));
 slide('Voice & alerts',()=>volCall,v=>{volCall=v;if(au)au.callBus.gain.value=v},'skyVolCall',()=>speak('Volume check',true));
 const b=document.createElement('button');b.textContent='‹ Back';b.onclick=back;d.append(b);$('panel').classList.add('set');fitSet()}
-function fitSet(){const p=$('panel');if(!p.classList.contains('set'))return;const c=[p.firstElementChild,p.lastElementChild];c.forEach(e=>e.style.zoom=1);for(let z=.95;z>=.6&&p.scrollHeight>p.clientHeight+1;z-=.05)c.forEach(e=>e.style.zoom=z)}
+function fitSet(){}
 addEventListener('resize',()=>setTimeout(fitSet,100))
 function remember(){try{localStorage.skyRW=JSON.stringify(RW);localStorage.skyPlane=A.n;localStorage.skyCam=cam}catch(e){}}
 function menu(){reset();remember();let best=0;try{best=+localStorage.sky||0}catch(e){}
