@@ -158,12 +158,12 @@ const t=new THREE.CanvasTexture(cv);t.anisotropy=R.capabilities.getMaxAnisotropy
 const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colr,3));geo.computeVertexNormals();
 envg.add(new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})));
 if(Math.abs(la-51.47)<.03&&Math.abs(lo+.45)<.06)heathrow(loc,aprons);
-merge(envg,true);note_('© OpenMapTiles, data from OpenStreetMap')}catch(e){if(job==mapJob)note_('Map unavailable: showing simple scenery')}}
+merge(envg,true);note_('OpenFreeMap © OpenMapTiles, data from OpenStreetMap')}catch(e){if(job==mapJob)note_('Map unavailable: showing simple scenery')}}
 let gen=[];function theme(){solids=[];free(envg);envg.clear();gen.forEach(o=>o.visible=RW.la==null);apr.forEach(o=>o.visible=RW.la==null);mapJob++;note_('');if(RW.la!=null){real();return}const la=RW.la,lo=RW.lo,el=RW.el;let seed=7;for(const ch of RW.name)seed=(seed*31+ch.charCodeAt(0))%2147483647;
 const q=()=>(seed=(seed*48271)%2147483647)/2147483647,rg=(a,b)=>a+q()*(b-a),inb=l=>la!=null&&l.some(([a,b,c,d])=>la>=a&&la<=b&&lo>=c&&lo<=d);
 const kind=la==null?'mild':Math.abs(la)>62||el>3800?'snow':inb([[15,32,-16,34],[14,33,34,60],[-31,-19,118,143],[30,39,-118,-104],[37,47,52,110],[-28,-15,-76,-68],[-29,-18,12,22]])?'desert':Math.abs(la)<23.5?'tropic':'mild';
 const hills=el>900||inb([[26,36,72,100],[44,48,5,14],[35,55,-120,-105],[32,33.2,-17.5,-16],[45,48,-1,4]])&&el>250||el>400&&inb([[-45,10,-80,-66]]);
-const island=inb([[32,33.2,-17.5,-16],[17.9,18.2,-63.2,-62.9]]),shore=[[-33,-3,-50,-34,90],[25,42,-82,-70,90],[32,48,-125,-117,270],[24,26,54,56,315],[1.1,1.5,103.6,104.1,90],[32,33.2,-17.5,-16,135]].find(c=>el<80&&inb([c])),rel=shore?(shore[4]-RW.hdg)/57.3:0,sx=Math.sin(rel),sz=-Math.cos(rel);
+const shore=[[-33,-3,-50,-34,90],[25,42,-82,-70,90],[32,48,-125,-117,270],[24,26,54,56,315],[1.1,1.5,103.6,104.1,90],[32,33.2,-17.5,-16,135]].find(c=>el<80&&inb([c])),rel=shore?(shore[4]-RW.hdg)/57.3:0,sx=Math.sin(rel),sz=-Math.cos(rel);
 const D=shore?Math.max(0,...[[0,450],[0,450-RW.len],...(RW.o||[]).flatMap(o=>[[o[0],o[1]],[o[2],o[3]]])].map(([x,z])=>x*sx+z*sz))+450:1e9;
 const [ground,fields,leaf]={mild:['#63ad45',[0xd9c35c,0x8cc152,0xb98a4e,0x4e9a48],0x1f6e3d],tropic:['#3f9e4a',[0x2f8a43,0x6fbf52,0xc2a15a,0x57a84a],0x1d8a3a],desert:['#d8b77a',[0xcfa968,0xe3c58c,0xb98f55,0xd9bd85],0x6d8a3c],snow:['#e8eef4',[0xffffff,0xdbe5ee,0xc9d6e2,0xf4f8fb],0x2d4f45]}[kind];
 const put=(geo,col,x,y,z,sh)=>mesh(geo,col,x,y,z,envg,sh);
@@ -344,7 +344,7 @@ else for(const d of[-1,1])for(const f of A.four?[.3,.57]:[dash?.3:.32]){const x=
 const lg=[],leg=(x,z,n)=>{const g=grp(jn,x,0,z),r=M.min(.75,gh*.34),top=dash&&x?wy:wy<cy?wy:cy-R;box(.22,top-r,.22,G,0,(top+r)/2,0,g,120);for(let i=0;i<n;i++)for(const d of[-1,1]){const w=cyl(r,r,.4,0x15171a,d*.36,r,(i-(n-1)/2)*r*2.1,g);w.rotation.z=M.PI/2;const h=cyl(r*.45,r*.45,.44,0xc9ced6,d*.36,r,w.position.z,g,150);h.rotation.z=M.PI/2}lg.push(g)};
 const mz=z0+cr*.75;leg(0,-.36*L,1);const nm=/777|A350/.test(A.n)?3:L>50?2:1;for(const d of[-1,1]){leg(d*(dash?s*.3:R*1.35),mz,nm);if(A.four)leg(d*R*.6,mz+3,nm)}legs.splice(0,9,...lg);merge(jn,false)}
 const cab=new THREE.Group();P.add(cab);cab.visible=false;
-const scr=document.createElement('canvas');scr.width=1536;scr.height=680;const sc2=scr.getContext('2d');sc2.scale(2,2),scrT=new THREE.CanvasTexture(scr);let stk,levers=[],frame=0;
+const scr=document.createElement('canvas');scr.width=1536;scr.height=680;const sc2=scr.getContext('2d');sc2.scale(2,2);const scrT=new THREE.CanvasTexture(scr);let stk,levers=[],frame=0;
 function cabin(){free(cab);cab.clear();levers=[];const k=A.sc||1;cab.position.set(0,2.3*k,-k);
 const res=HD?3:1.5;if(scr.width!=768*res){scr.width=768*res;scr.height=340*res;scrT.dispose()}sc2.setTransform(res,0,0,res,0,0);scrT.anisotropy=R.capabilities.getMaxAnisotropy();
 const air=!!A.jet,bus=!!A.stick,base=bus?'#687886':air?'#837b71':A.dash?'#555b63':'#2c3035';
@@ -520,7 +520,7 @@ s.psi=M.atan2(v.x-WIND.x,-(v.z-WIND.z));
 const fwd=new V3(M.sin(s.psi),0,-M.cos(s.psi));let u=M.max(0,v.dot(fwd));
 const fr=(.03+(RW.paved?0:.025)+(brake?.35:0))*M.max(0,9.81-L/m);u=M.max(0,u+((T-D)/m-fr)*dt);
 s.psi+=keys.r*.6*M.min(1,u/4)/(1+u/18)*dt;
-s.th=V>20?M.max(0,M.min(.2,s.th+keys.y*.3*dt)):s.th*(1-3*dt);s.phi=0;
+s.th=V>20?M.max(0,M.min(tailTh,s.th+keys.y*.3*dt)):s.th*(1-3*dt);s.phi=0;
 v.set(M.sin(s.psi)*u,0,-M.cos(s.psi)*u);
 if(s.mode!='roll'&&L*M.cos(s.th)>m*9.81){if(s.mode=='taxi'){if(M.abs(p.x)<RW.w/2&&p.z<452&&p.z>448-RW.len&&M.cos(s.psi)>.95)s.mode='takeoff';else return finish(false,'Took off without lining up on the runway.')}s.air=true;v.y=.8}}
 p.addScaledVector(v,dt);
@@ -611,6 +611,17 @@ lastAgl=agl;
 if(!s.air)return;const stall=s.al>.23;
 if(stall&&t>shakeAt){if(fam=='fbw'){shakeAt=t+1800;speak('Stall. Stall',true,.7);for(let i=0;i<10;i++)tone(1600,.05,.12,'square',i*.09)}else if(fam!='light'){shakeAt=t+70;au.hit(fam=='regional'?260:150,.05,1.6);if(fam=='prop')tone(900,.05,.08,'square')}}
 if(fam!='light'&&!stall&&t>warnAt){const w=A.gear&&!gear&&agl<500&&s.v.y<0?'Too low. Gear':agl<1000&&s.v.y<-8?'Sink rate':M.abs(s.phi)>.6?'Bank angle':'';if(w){warnAt=t+2500;speak(w,true)}}}
+// no part of the plane may ever go below the ground
+let hull=[],hullKey='',mainZ=0,tailTh=.2;
+function buildHull(){hullKey=A.n+gear;P.updateWorldMatrix(true,true);const inv=P.matrixWorld.clone().invert(),bins=new Map(),v=new V3();
+const walk=o=>{if(o!==body&&!o.visible)return;if(o.isMesh){const m=inv.clone().multiply(o.matrixWorld),a=o.geometry.attributes.position;for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(m);for(const k of['z'+M.round(v.z),'x'+M.round(v.x)])if(!bins.has(k)||v.y<bins.get(k).y)bins.set(k,v.clone())}}o.children.forEach(walk)};
+walk(body);hull=[...bins.values()].map(q=>q.multiply(P.scale));
+const low=M.min(...hull.map(q=>q.y));mainZ=M.max(...hull.filter(q=>q.y<low+.15).map(q=>q.z));
+const a=M.min(.2,...hull.filter(q=>q.z>mainZ+1).map(q=>M.atan2(q.y-low,q.z-mainZ)));tailTh=M.max(.09,a-.008)}
+function keepAboveGround(){if(hullKey!=A.n+gear)buildHull();
+if(!s.air&&s.mode!='menu'&&P.rotation.x>0)P.position.y+=mainZ*M.sin(P.rotation.x);
+const v=new V3();let low=1e9;for(const q of hull)low=M.min(low,v.copy(q).applyEuler(P.rotation).y+P.position.y);
+if(low<.02)P.position.y+=.02-low}
 let last=0;const dots=new THREE.InstancedMesh(new THREE.SphereGeometry(1,12,10),new THREE.MeshBasicMaterial({color:0x8fdcff,transparent:true,opacity:.92,fog:false}),260),dot=new THREE.Object3D();dots.frustumCulled=false;S.add(dots);
 function guide(t){const m=s.mode,lift=new V3(0,1,M.max(450-RW.len*.6,-500)),land=new V3(0,1,300),w=i=>new V3(...WP[i]);let pts=[];
 if(m=='taxi')pts=[[80,1,420],[32,1,420],[8,1,420],[0,1,400]].map(a=>new V3(...a));else if(m=='takeoff')pts=[new V3(0,1,400),lift,w(0)];
@@ -630,6 +641,6 @@ else{C.position.copy(cam==0?new V3(-M.sin(camPsi)*13*(A.sc||1),4.6*(A.sc||1),M.c
 camPsi+=M.atan2(M.sin(s.psi-camPsi),M.cos(s.psi-camPsi))*M.min(1,(dt||0)*4);const inside=cam==1&&s.mode!='menu'&&s.mode!='crash'&&boomT<0;cab.visible=inside;$('dash').style.visibility=inside||s.mode=='menu'?'hidden':'visible';$('vb').textContent=inside?'Outside':'Cockpit';
 const fov=inside?(C.aspect<1?86:C.aspect>1.9?64:70):(C.aspect<.7?74:65);if(C.fov!=fov){C.fov=fov;C.near=inside?.05:.5;C.updateProjectionMatrix()}
 if(inside){const ease=M.min(1,dt*12),go=(o,p,v)=>o[p]+=(v-o[p])*ease,wh=stk.userData.wheel;if(wh){go(wh.rotation,'z',-keys.x*.8);go(stk.position,'z',-.66+keys.y*.045)}else{go(stk.rotation,'z',-keys.x*.35);go(stk.rotation,'x',keys.y*.3)}for(const g of levers){const t=$('thr').value/100;if(A.quad)g.rotation.x=.55-t*1.1;else g.position.z=-.74-t*.08}if(frame++%3==0)screens()}
-weather(dt);crashFx(dt);const gs=M.atan2(s.pos.y,M.max(1,s.pos.z-300))*57.3;papi.forEach((p,i)=>{const col=gs>2.5+i*.33?0xffffff:0xff1a1a;p.color.setHex(col);p.emissive.setHex(col)});guide(t);draw();R.render(S,C);requestAnimationFrame(loop)}
+weather(dt);crashFx(dt);const gs=M.atan2(s.pos.y,M.max(1,s.pos.z-300))*57.3;papi.forEach((p,i)=>{const col=gs>2.5+i*.33?0xffffff:0xff1a1a;p.color.setHex(col);p.emissive.setHex(col)});guide(t);draw();keepAboveGround();R.render(S,C);requestAnimationFrame(loop)}
 cabin();menu();requestAnimationFrame(loop);
 </script></body></html>
