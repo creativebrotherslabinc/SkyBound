@@ -195,10 +195,21 @@ const tb=grp(x+350,z+140);for(const d of[-55,55]){B(tb,30,110,40,0xd5c7a3,d,55,0
 // buildings stream in where the player is looking and are removed once out of view
 function streamCity(o){const{job,VectorTile,Pbf,url,loc,la,lo,H,kx,L}=o,n=2**14,cache=new Map(),live=new Map(),bg=new THREE.Group(),cols=[0xd9d2c3,0xc7b29a,0xaebac4,0xe6e1d8].map(c=>new THREE.Color(c)),dir=new V3();let busy=0,cell='',dirty=false,first=true;envg.add(bg);
 const tileOf=(a,b)=>{const p=a/57.3;return[Math.floor((b+180)/360*n),Math.floor((1-Math.log(Math.tan(p)+1/Math.cos(p))/Math.PI)/2*n)]},geoOf=(x,y)=>[Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*57.29578,x/n*360-180];
-const get=async(tx,ty)=>{const k=tx+'/'+ty;if(cache.has(k))return cache.get(k);const q=await fetch(url.replace('{z}',14).replace('{x}',(tx+n)%n).replace('{y}',ty));if(!q.ok)throw 0;const l=new VectorTile(new Pbf(await q.arrayBuffer())).layers.building,out=[];
+const get=async(tx,ty)=>{const k=tx+'/'+ty;if(cache.has(k))return cache.get(k);const q=await fetch(url.replace('{z}',14).replace('{x}',(tx+n)%n).replace('{y}',ty));if(!q.ok)throw 0;const vt=new VectorTile(new Pbf(await q.arrayBuffer())),l=vt.layers.building,out=[];
 for(let i=0;l&&i<l.length&&out.length<3500;i++){const f=l.feature(i);if(f.type!=3)continue;const h=f.properties.render_height||8;for(const w of f.loadGeometry()){let area=0;for(let j=0;j<w.length-1;j++)area+=w[j].x*w[j+1].y-w[j+1].x*w[j].y;if(area<=0||w.length<4||out.length>=3500)continue;
 const pts=w.slice(0,-1).map(v=>loc(...geoOf(tx+v.x/l.extent,ty+v.y/l.extent)));if(pts.some(([x,z])=>(Math.abs(x)<RW.w/2+60&&z<600&&z>450-L-150)||inKit(x,z)))continue;const xs=pts.map(a=>a[0]),zs=pts.map(a=>a[1]);out.push({p:pts,h,x0:M.min(...xs),x1:M.max(...xs),z0:M.min(...zs),z1:M.max(...zs)})}}
-cache.set(k,out);if(cache.size>90)cache.delete(cache.keys().next().value);return out};
+if(HD)fill(vt,tx,ty,out);cache.set(k,out);if(cache.size>90)cache.delete(cache.keys().next().value);return out};
+// generated houses along streets where the map has none
+const fill=(vt,tx,ty,out)=>{const streets=vt.layers.transportation;if(!streets)return;const each=(name,fn)=>{const l=vt.layers[name];if(!l)return;for(let i=0;i<l.length;i++){const f=l.feature(i);fn(f,f.loadGeometry().map(r=>r.map(v=>loc(...geoOf(tx+v.x/l.extent,ty+v.y/l.extent)))))}};
+const used=new Set(),C_=10,mark=(x0,x1,z0,z1)=>{for(let i=M.floor(x0/C_);i<=M.floor(x1/C_);i++)for(let j=M.floor(z0/C_);j<=M.floor(z1/C_);j++)used.add(i+','+j)},taken=(x,z,r)=>{for(let i=M.floor((x-r)/C_);i<=M.floor((x+r)/C_);i++)for(let j=M.floor((z-r)/C_);j<=M.floor((z+r)/C_);j++)if(used.has(i+','+j))return true;return false};
+for(const w of out)mark(w.x0,w.x1,w.z0,w.z1);
+const open_=[];for(const name of['water','aeroway','park','landcover'])each(name,(f,rings)=>{if(f.type!=3)return;const a=rings.flat(),xs=a.map(v=>v[0]),zs=a.map(v=>v[1]);open_.push({rings,x0:M.min(...xs),x1:M.max(...xs),z0:M.min(...zs),z1:M.max(...zs)})});
+const inOpen=(x,z)=>open_.some(a=>{if(x<a.x0||x>a.x1||z<a.z0||z>a.z1)return false;let c=false;for(const r of a.rings)for(let i=0,j=r.length-1;i<r.length;j=i++){const[p,q]=r[i],[u,v]=r[j];if(q>z!=v>z&&x<(u-p)*(z-q)/(v-q)+p)c=!c}return c});
+const lines=[];each('transportation',(f,rings)=>{if(f.type!=2)return;const cl=f.properties.class;for(const r of rings)for(let i=1;i<r.length;i++){const a=r[i-1],b=r[i],len=M.hypot(b[0]-a[0],b[1]-a[1]);if(!len)continue;for(let d=0;d<=len;d+=6){const x=a[0]+(b[0]-a[0])*d/len,z=a[1]+(b[1]-a[1])*d/len;mark(x,x,z,z)}if(cl=='minor'||cl=='tertiary')lines.push([a,b,len])}});
+let made=0,seed=tx*7919+ty;const rand=()=>(seed=(seed*16807)%2147483647)/2147483647;
+for(const[a,b,len]of lines){const ux=(b[0]-a[0])/len,uz=(b[1]-a[1])/len;for(let d=14;d<len-10;d+=19)for(const side of[-1,1]){if(made>=900)return;const x=a[0]+ux*d-uz*side*19,z=a[1]+uz*d+ux*side*19;
+if((M.abs(x)<RW.w/2+350&&z<900&&z>450-L-450)||inKit(x,z)||taken(x,z,7)||inOpen(x,z))continue;
+const hw=4+rand()*3,hd=4+rand()*2,pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[x+ux*i*hw-uz*j*hd,z+uz*i*hw+ux*j*hd]),xs=pts.map(v=>v[0]),zs=pts.map(v=>v[1]),w={p:pts,h:4+rand()*5,x0:M.min(...xs),x1:M.max(...xs),z0:M.min(...zs),z1:M.max(...zs)};out.push(w);mark(w.x0,w.x1,w.z0,w.z1);made++}}};
 const tex=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,256,256);for(let y=0;y<4;y++){g.fillStyle='#c9c5bd';g.fillRect(0,y*64+58,256,6);for(let x=0;x<4;x++){g.fillStyle=(x*7+y*3)%5?'#3d5a73':'#7fa4bd';g.fillRect(x*64+14,y*64+12,36,40);g.fillStyle='#dfe6ea';g.fillRect(x*64+31,y*64+12,3,40)}}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=R.capabilities.getMaxAnisotropy();return t})();
 const roofs=[0x9a8f85,0xb5654a,0x6f7a84,0xc9c3b6,0x8a5a48].map(c=>new THREE.Color(c));
 const build=walls=>{const W={p:[],c:[],u:[]},T={p:[],c:[]},put=(o,a,y,c)=>{o.p.push(a[0],y,a[1]);o.c.push(c.r,c.g,c.b)};
@@ -212,7 +223,7 @@ C.getWorldDirection(dir);const dl=Math.hypot(dir.x,dir.z)||1,[cx,cy]=tileOf(a,b)
 for(let tx=cx-3;tx<=cx+3;tx++)for(let ty=cy-3;ty<=cy+3;ty++){const[x,z]=loc(...geoOf(tx+.5,ty+.5)),d=Math.hypot(x-p.x,z-p.z),face=((x-p.x)*dir.x+(z-p.z)*dir.z)/(dl*(d||1)),k=tx+'/'+ty;
 if(d<(HD?2400:1800)||(d<(HD?6000:4800)&&face>.35))want.push({k,tx,ty,d});if(d<(HD?3000:2400)||(d<(HD?6800:5600)&&face>.1))keep.add(k)}
 for(const[k,t]of live)if(t&&!keep.has(k)){bg.remove(t.mesh);free(t.mesh);live.delete(k);dirty=true}
-for(const{k,tx,ty}of want.sort((a,b)=>a.d-b.d)){if(busy>=3)break;if(live.has(k))continue;busy++;live.set(k,null);
+for(const{k,tx,ty}of want.sort((a,b)=>a.d-b.d)){if(busy>=(HD?6:3))break;if(live.has(k))continue;busy++;live.set(k,null);
 get(tx,ty).then(walls=>{if(job!==mapJob)return;const mesh=build(walls);bg.add(mesh);live.set(k,{mesh,walls});dirty=true;if(first){first=false;o.ready()}}).catch(()=>live.delete(k)).finally(()=>busy--)}
 if(dirty){dirty=false;solids=[...live.values()].flatMap(t=>t?t.walls:[])}};tick()}
 // real hills and mountains from free AWS Terrain Tiles, flattened around the runway and flying circuit
@@ -424,7 +435,7 @@ function fitSet(){}
 addEventListener('resize',()=>setTimeout(fitSet,100))
 function remember(){try{localStorage.skyRW=JSON.stringify(RW);localStorage.skyPlane=A.n;localStorage.skyCam=cam}catch(e){}}
 function menu(){reset();remember();let best=0;try{best=+localStorage.sky||0}catch(e){}
-panel('<h1>LANA’S SKIES</h1><p>The art of flight · version 33<br>'+RW.name+', runway '+RW.n+', '+Math.round(RW.len)+' m<br>Best score: '+best+' / 900</p>',[['Choose plane',()=>hangar()],['Airports',()=>airports([])],['Just fly ▶',quickStart],['Full flight (scored)',walk],['Missions',missions],['Settings',()=>settings(menu)]]);
+panel('<h1>LANA’S SKIES</h1><p>The art of flight · version 34<br>'+RW.name+', runway '+RW.n+', '+Math.round(RW.len)+' m<br>Best score: '+best+' / 900</p>',[['Choose plane',()=>hangar()],['Airports',()=>airports([])],['Just fly ▶',quickStart],['Full flight (scored)',walk],['Missions',missions],['Settings',()=>settings(menu)]]);
 const d=$('panel').lastChild;d.insertAdjacentHTML('beforebegin','<p id="wxline"></p>');liveLine();
 $('panel').insertAdjacentHTML('beforeend','<small>Map: <a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://openmaptiles.org" target="_blank">OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>. Weather: <a href="https://api.met.no" target="_blank">MET Norway</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>, simplified. Airports: OurAirports. Place names: Wikidata. Elevation: AWS Terrain Tiles (Mapzen).</small>');
 d.insertAdjacentHTML('beforebegin','<p><b>'+A.l+'</b><br>'+A.d+'</p>')}
