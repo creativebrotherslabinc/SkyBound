@@ -224,7 +224,7 @@ merge(envg,true);note_('OpenFreeMap © OpenMapTiles, data from OpenStreetMap')}c
 const LANDMARKS='51.5007,-.1246 51.5055,-.0754 51.5081,-.0759 48.8584,2.2945 48.853,2.3499 48.8738,2.295 40.6892,-74.0445 38.8895,-77.0353 38.8899,-77.0091 38.8977,-77.0365 38.871,-77.056 45.4248,-75.6999 35.6586,139.7454 35.7101,139.8107 39.9163,116.3972 55.752,37.6175 52.5163,13.3777 52.5208,13.4094 40.418,-3.7143 41.8902,12.4922 41.9022,12.4539 29.9792,31.1342 30.046,31.2243 24.7113,46.6744 25.1972,55.2744 24.4128,54.475 35.6997,51.338 35.7448,51.3753 28.6129,77.2295 28.6143,77.1996 13.75,100.4913 3.158,101.7117 1.2834,103.8607 -6.1754,106.8272 14.5826,120.9787 37.5512,126.9882 -35.308,149.1245 -41.2784,174.7767 -15.7997,-47.8645 -34.6037,-58.3816 19.427,-99.1677 23.1353,-82.3599 -12.046,-77.0305 4.5981,-74.0758 59.3275,18.0543 38.6916,-9.216 37.9715,23.7267 39.925,32.837 9.03,38.74 -1.2884,36.8233 47.507,19.0457 50.895,4.3415 48.2085,16.3731'.split(' ').map(a=>a.split(',').map(Number));
 let marks=[];const nearLandmark=p=>marks.some(([x,z,r])=>Math.hypot(p.x-x,p.z-z)<r);
 function markReal(){if(RW.la==null)return;const[la,lo]=RW.m||[RW.la,RW.lo],H=(RW.hh??RW.hdg)/57.3,kx=111320*Math.cos(la/57.3);for(const[a,b]of LANDMARKS){const E=(b-lo)*kx,N=(a-la)*110540;marks.push([E*Math.cos(H)-N*Math.sin(H),450-(E*Math.sin(H)+N*Math.cos(H)),700])}}
-let gen=[];function theme(){solids=[];marks=[];markReal();free(envg);envg.clear();gen.forEach(o=>o.visible=RW.la==null);apr.forEach(o=>o.visible=RW.la==null);mapJob++;note_('');if(RW.la!=null){real();return}const la=RW.la,lo=RW.lo,el=RW.el;let seed=7;for(const ch of RW.name)seed=(seed*31+ch.charCodeAt(0))%2147483647;
+let gen=[];function theme(){solids=[];peaks=[];marksBox=[];marks=[];markReal();free(envg);envg.clear();gen.forEach(o=>o.visible=RW.la==null);apr.forEach(o=>o.visible=RW.la==null);mapJob++;note_('');if(RW.la!=null){real();return}const la=RW.la,lo=RW.lo,el=RW.el;let seed=7;for(const ch of RW.name)seed=(seed*31+ch.charCodeAt(0))%2147483647;
 const q=()=>(seed=(seed*48271)%2147483647)/2147483647,rg=(a,b)=>a+q()*(b-a),inb=l=>la!=null&&l.some(([a,b,c,d])=>la>=a&&la<=b&&lo>=c&&lo<=d);
 const kind=la==null?'mild':Math.abs(la)>62||el>3800?'snow':inb([[15,32,-16,34],[14,33,34,60],[-31,-19,118,143],[30,39,-118,-104],[37,47,52,110],[-28,-15,-76,-68],[-29,-18,12,22]])?'desert':Math.abs(la)<23.5?'tropic':'mild';
 const hills=el>900||inb([[26,36,72,100],[44,48,5,14],[35,55,-120,-105],[32,33.2,-17.5,-16],[45,48,-1,4]])&&el>250||el>400&&inb([[-45,10,-80,-66]]);
@@ -244,7 +244,7 @@ else{many(new THREE.ConeGeometry(5,16,8),leaf,kind=='snow'?600:900,8);if(kind=='
 if(RW.t=='l'){for(let i=0;i<80;i++){const x=rg(420,1300),z=rg(-1600,700);if(busy(x,z))continue;const ht=rg(14,q()<.12?170:70),w=rg(18,34);put(new THREE.BoxGeometry(w,ht,w),[0x8fa6bd,0xd9dde3,0x5f7f9f,0xb8a99a][i%4],x,ht/2,z,90);for(let y=6;y<ht-4;y+=18)put(new THREE.BoxGeometry(w+.3,1.6,w+.3),0x2b4766,x,y,z,90)}}
 else for(let i=0,n=RW.t=='m'?70:22;i<n;i++){const p=spot(230,650,-600,500);if(!p)continue;put(new THREE.BoxGeometry(10,7,9),kind=='desert'?0xe6c79c:[0xfff1d6,0xf7c5a0,0xcfe3f5][i%3],p[0],3.5,p[1]);const r=put(new THREE.ConeGeometry(8.5,5,4),kind=='snow'?0xffffff:kind=='desert'?0xb98a5e:0xc4483b,p[0],9.5,p[1]);r.rotation.y=Math.PI/4}
 if(hills){const cap=kind=='snow'||el>2000&&Math.abs(la)>25;for(let i=0;i<34;i++){const a=i/34*6.283+q()*.2,r=rg(3400,5200),ht=rg(600,1400),x=Math.cos(a)*r,z=Math.sin(a)*r;if(x*sx+z*sz>D-ht*1.3)continue;
-put(new THREE.ConeGeometry(ht*1.3,ht,9),kind=='desert'?0xb98255:kind=='snow'?0x9fb3c6:0x5f8578,x,ht/2-10,z);if(cap)put(new THREE.ConeGeometry(ht*.39,ht*.3,9),0xffffff,x,ht*.86-9,z)}}
+peaks.push([x,z,ht*1.3,ht]);put(new THREE.ConeGeometry(ht*1.3,ht,9),kind=='desert'?0xb98255:kind=='snow'?0x9fb3c6:0x5f8578,x,ht/2-10,z);if(cap)put(new THREE.ConeGeometry(ht*.39,ht*.3,9),0xffffff,x,ht*.86-9,z)}}
 for(const[a,b,c,d,w]of RW.o||[]){const len=Math.hypot(c-a,d-b),r=new THREE.Group();r.position.set((a+c)/2,.01,(b+d)/2);r.rotation.y=Math.atan2(c-a,d-b);envg.add(r);box(w,.02,len,0x45494f,0,0,0,r);for(let z=-len/2+30;z<len/2-20;z+=40)box(.8,.02,18,0xffffff,0,.03,z,r)}
 S.fog.color.set({desert:0xecdcc0,snow:0xdfe9f2,tropic:0xcfeaf5,mild:0xcce8f7}[kind])}
 // runway and apron
@@ -254,8 +254,17 @@ let RW={name:'Lana’s Skies Field',n:'24',hdg:240,len:1900,w:45,el:0,paved:1};c
 // airport kit for real airports: apron, terminal, jet bridges, hangars, vehicles, lights
 let KS=1;const inKit=(x,z)=>RW.la!=null&&x*KS>RW.w/2+30&&x*KS<235&&z>95&&z<350;
 function kitSide(){const clear=k=>!(RW.o||[]).some(([a,b,c,d])=>{for(let i=0;i<=60;i++){const x=(a+(c-a)*i/60)*k,z=b+(d-b)*i/60;if(x>0&&x<275&&z>60&&z<385)return true}return false});KS=clear(1)||!clear(-1)?1:-1}
-let solids=[];
+let solids=[],peaks=[],marksBox=[];
+// landmark models are solid too: one box per tall part
+for(const f of['city','heathrow']){const make=f=='city'?city:heathrow,wrap=(...a)=>{const n=envg.children.length,r=make(...a);for(const o of envg.children.slice(n)){o.updateMatrixWorld(true);o.traverse(m=>{if(!m.isMesh||m.isInstancedMesh)return;const b=new THREE.Box3().setFromObject(m);if(b.max.y>6&&b.max.x-b.min.x<80&&b.max.z-b.min.z<80)marksBox.push(b)})}return r};if(f=='city')city=wrap;else heathrow=wrap}
+// check the whole plane: nose, tail and all along both wings
+function planeHits(){const p=s.pos,D=DIM[A.n]&&DIM[A.n].split(','),sc=A.sc||1,half=D?D[1]*.3:5.6*sc,len=D?D[0]*.3:3*sc,c=M.cos(s.psi),n=M.sin(s.psi),R=M.max(half,len)+1,pts=[[0,1,0]];
+for(const k of[-1,-.5,.5,1])pts.push([n*len*k,1+M.sin(s.th)*len*k,-c*len*k]);
+if(s.air)for(let d=-half;d<=half+.01;d+=half/M.ceil(half/2.5)){const h=d*M.cos(s.phi);pts.push([c*h,1-M.sin(s.phi)*d,n*h])}
+const all=solids;solids=all.filter(b=>b.x1>p.x-R&&b.x0<p.x+R&&b.z1>p.z-R&&b.z0<p.z+R);const hit=pts.some(([x,y,z])=>inBuilding(p.x+x,p.y+y,p.z+z));solids=all;return hit}
 function inBuilding(x,y,z){const hit=(a,b,c,d,h)=>x>a&&x<b&&z>c&&z<d&&y<h;
+if(peaks.some(([a,b,r,h])=>y<h*(1-M.hypot(x-a,z-b)/(r*.97))-10))return true;
+if(marksBox.some(b=>x>b.min.x&&x<b.max.x&&z>b.min.z&&z<b.max.z&&y>b.min.y&&y<b.max.y))return true;
 if(RW.la!=null){const u=x*KS;if(((u>192&&u<224&&z>118&&z<302&&y<14)||(u>181&&u<211&&y<16&&(M.abs(z-112)<16||M.abs(z-334)<16))||(u>159&&u<193&&y<6&&[150,210,270].some(v=>M.abs(z-v)<2))))return true}
 else if([0,1,2].some(i=>hit(134,160,330+i*42,360+i*42,16))||hit(108,116,291,299,40))return true;
 return solids.some(b=>{if(y>b.h||x<b.x0||x>b.x1||z<b.z0||z>b.z1)return false;let c=false;for(let i=0,j=b.p.length-1;i<b.p.length;j=i++){const[ax,az]=b.p[i],[bx,bz]=b.p[j];if(az>z!=bz>z&&x<(bx-ax)*(z-az)/(bz-az)+ax)c=!c}return c})}
@@ -918,7 +927,7 @@ s.th=V>20?M.max(0,M.min(tailTh,s.th+keys.y*.3*dt)):s.th*(1-3*dt);s.phi=0;
 v.set(M.sin(s.psi)*u,0,-M.cos(s.psi)*u);
 if(s.mode!='roll'&&L*M.cos(s.th)>m*9.81){if(s.mode=='taxi'){if(M.abs(p.x)<RW.w/2&&p.z<452&&p.z>448-RW.len&&M.cos(s.psi)>.95)s.mode='takeoff';else return finish(false,'Took off without lining up on the runway.')}s.air=true;v.y=.8}}
 p.addScaledVector(v,dt);
-const nose=3*(A.sc||1);if(inBuilding(p.x,p.y+1,p.z)||inBuilding(p.x+M.sin(s.psi)*nose,p.y+1,p.z-M.cos(s.psi)*nose))return finish(false,'Crashed into a building.');
+if(planeHits())return finish(false,'Crashed into a building or mountain.');
 const onRw=M.abs(p.x)<RW.w/2+1&&p.z<452&&p.z>448-RW.len,paved=onRw||(p.x>14&&p.x<131&&p.z>364&&p.z<436)||(p.x>0&&p.x<85&&M.abs(p.z-420)<7)||inKit(p.x,p.z);
 if(!s.air){if(!paved){if(gs>15)return finish(false,'Runway excursion at speed.');if(!s.off){s.off=true;note('taxi',50,'Left the pavement')}}
 if(s.mode=='taxi'){if(gs*1.944>20&&!s.fast&&!onRw){s.fast=true;note('taxi',40,'Taxied faster than 20 kt')}
