@@ -338,11 +338,11 @@ const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THR
 m.onBeforeRender=(r,sc,cam)=>{m.position.copy(cam.position);m.updateMatrixWorld();m.material.color.copy(S.fog.color);m.material.colorWrite=m.material.depthWrite=S.fog.far>3000};
 skyline=m;S.add(m)}
 // water: ripples, sky reflection and sun glint, painted only where the ground is water-blue
-const WU={wt:{value:0},wsky:{value:new THREE.Color(.6,.75,.9)},wsun:{value:new V3(.5,.45,-.74)},wglint:{value:new THREE.Color(1,.9,.7)},wlit:{value:1}};
+const WU={wt:{value:0},wsky:{value:new THREE.Color(.6,.75,.9)},wsun:{value:new V3(.5,.45,-.74)},wglint:{value:new THREE.Color(1,.9,.7)},wlit:{value:1},wsn:{value:0}};
 const wetShader=sh=>{Object.assign(sh.uniforms,WU);
-sh.vertexShader='varying vec3 wpos;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nwpos=(modelMatrix*vec4(transformed,1.)).xyz;');
-sh.fragmentShader='uniform float wt,wlit;uniform vec3 wsky,wsun,wglint;varying vec3 wpos;\n'+sh.fragmentShader
-.replace('#include <color_fragment>','#include <color_fragment>\nfloat wm=1.-smoothstep(.03,.09,min(distance(diffuseColor.rgb,vec3(.184,.498,.71)),distance(diffuseColor.rgb,vec3(.122,.525,.788))));')
+sh.vertexShader='varying vec3 wpos;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nwpos=(modelMatrix*vec4(transformed,1.)).xyz;\nwny=normalize(mat3(modelMatrix)*objectNormal).y;');sh.vertexShader='varying float wny;\n'+sh.vertexShader;
+sh.fragmentShader='uniform float wsn;varying float wny;uniform float wt,wlit;uniform vec3 wsky,wsun,wglint;varying vec3 wpos;\n'+sh.fragmentShader
+.replace('#include <color_fragment>','#include <color_fragment>\nfloat wm=1.-smoothstep(.03,.09,min(distance(diffuseColor.rgb,vec3(.184,.498,.71)),distance(diffuseColor.rgb,vec3(.122,.525,.788))));\nfloat sl=dot(diffuseColor.rgb,vec3(.3,.6,.1)),sp=sin(wpos.x*.13+sin(wpos.z*.071)*2.)*sin(wpos.z*.11+sin(wpos.x*.047)*2.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.91,.95),wsn*(1.-wm)*smoothstep(.5,.9,wny)*clamp(mix(.4,.9,smoothstep(.1,.45,sl))+sp*.12,0.,1.));')
 .replace('#include <fog_fragment>',`if(wm>0.){vec3 V=cameraPosition-wpos;float D=length(V);V/=D;vec2 q=wpos.xz;
 vec2 g=vec2(.8,.6)*cos(dot(q,vec2(.8,.6))*.21+wt*1.3)+vec2(-.5,.86)*cos(dot(q,vec2(-.5,.86))*.37+wt*1.7)+vec2(.97,-.26)*cos(dot(q,vec2(.97,-.26))*.83+wt*2.6+sin(q.y*.09))+vec2(.1,1.)*cos(dot(q,vec2(.1,1.))*1.7+wt*3.4+sin(q.x*.13));
 g*=.07/(1.+D/350.);vec3 n=normalize(vec3(-g.x,1.,-g.y));float F=.03+.97*pow(1.-max(dot(n,V),0.),4.);
@@ -1167,7 +1167,7 @@ if(!fxsel){const b=[.015,.05,.11][wx]*(m<5000?1.4:1)*M.min(1,p.y/15);s.phi+=b*(M
 s.psi=M.atan2(v.x-W.x,-(v.z-W.z));
 }else{
 const fwd=new V3(M.sin(s.psi),0,-M.cos(s.psi));let u=M.max(0,v.dot(fwd));
-const fr=(.03+(RW.paved?0:.025)+(brake?(!fxsel&&wx==2?.22:.35):0))*M.max(0,9.81-L/m);u=M.max(0,u+((T-D)/m-fr)*dt);
+const fr=(.03+(RW.paved?0:.025)+(brake?(!fxsel&&wsnow?.14:!fxsel&&wx==2?.22:.35):0))*M.max(0,9.81-L/m);u=M.max(0,u+((T-D)/m-fr)*dt);
 s.psi+=rud()*.6*M.min(1,u/4)/(1+u/18)*dt;
 if(u>3)s.psi+=(WIND.x*M.cos(s.psi)+WIND.z*M.sin(s.psi))*.003*dt;
 s.th=V>20?M.max(M.min(0,s.th+.3*dt),M.min(M.max(tailTh,s.th-.3*dt),s.th+keys.y*.3*dt)):s.th*(1-3*dt);s.phi*=M.max(0,1-6*dt);
@@ -1271,7 +1271,7 @@ const hdg=((RW.hdg+s.psi*57.3)%360+360)%360;
 if(n=='Attitude'){c.save();c.clip();c.translate(x,50);c.rotate(-s.phi);c.fillStyle='#4aa8e8';c.fillRect(-90,-90,180,90+val*1.5);c.fillStyle='#9a6a3a';c.fillRect(-90,val*1.5,180,90);c.restore();c.fillStyle='#ffcf3f';c.fillRect(x-20,49,40,3)}
 else{const r=a*6.28-1.57;c.strokeStyle='#ffcf3f';c.lineWidth=3;c.beginPath();c.moveTo(x,50);c.lineTo(x+M.cos(r)*40,50+M.sin(r)*40);c.stroke();c.fillStyle='#fff';c.textAlign='center';c.font='bold 17px sans-serif';c.fillText(M.round(val),x,75);c.font='13px sans-serif';c.fillText(n,x,30)}})}
 // time of day and weather (visual only)
-const TIMES=['Live','Day','Sunset','Night'],WX=['Live','Clear','Cloudy','Rain'];let tsel=0,wsel=0,fxsel=0,tod=0,wx=0;try{fxsel=(+localStorage.skyFxSel||0)%2;tsel=(+localStorage.skyTimeSel||0)%4;wsel=(+localStorage.skyWxSel||0)%4}catch(e){}
+const TIMES=['Live','Day','Sunset','Night'],WX=['Live','Clear','Cloudy','Rain','Fog','Snow'];let tsel=0,wsel=0,fxsel=0,tod=0,wx=0;try{fxsel=(+localStorage.skyFxSel||0)%2;tsel=(+localStorage.skyTimeSel||0)%4;wsel=(+localStorage.skyWxSel||0)%6}catch(e){}
 // live conditions: the sun's height is calculated, the weather comes from MET Norway
 let live={rw:null,at:0,wx:0,wind:null,text:''};
 function sunTod(){if(RW.la==null){const h=new Date().getHours();return h>=8&&h<17?0:h>=6&&h<20?1:2}
@@ -1279,7 +1279,7 @@ const r=M.PI/180,d=Date.now()/86400000-10957.5,g=(357.529+.98560028*d)*r,L=(280.
 function liveLine(){wxCredit=live.wind?'Weather: MET Norway':'';note_(mapText);const e=$('wxline');if(e)e.textContent=live.text}
 async function fetchWeather(){const rw=RW;live={rw,at:Date.now(),wx:0,wind:null,text:rw.la==null?'Practice field: no live weather':'Getting live weather…'};liveLine();if(rw.la==null)return;
 try{const q=await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${rw.la.toFixed(4)}&lon=${rw.lo.toFixed(4)}`);if(!q.ok)throw 0;const t=(await q.json()).properties.timeseries,now=Date.now(),x=t.reduce((a,b)=>M.abs(Date.parse(b.time)-now)<M.abs(Date.parse(a.time)-now)?b:a).data,d=x.instant.details,n=x.next_1_hours;if(rw!==RW)return;
-const w=n&&n.details.precipitation_amount>.1?2:d.cloud_area_fraction>60?1:0;live.wx=w;live.wind=[d.wind_from_direction,d.wind_speed];
+const w=n&&n.details.precipitation_amount>.1?2:d.cloud_area_fraction>60?1:0;live.wx=w;live.fog=d.fog_area_fraction>50;live.snow=w==2&&d.air_temperature<1;if(live.snow)live.wx=1;live.wind=[d.wind_from_direction,d.wind_speed];
 live.text=`Now: ${WX[w+1].toLowerCase()}, ${M.round(d.air_temperature)}°C, wind ${M.round(d.wind_from_direction)}° at ${M.round(d.wind_speed*1.944)} kt`}catch(e){if(rw!==RW)return;live.text='Live weather unavailable: flying in clear weather'}liveLine()}
 const LOOK=[{top:0x1a61cc,hor:0xcce8f7,glow:0xffcc73,sd:[.5,.45,-.74],h:.75,i:.85,c:0xffe3b0,cl:0xffffff,ce:0x8899aa},
 {top:0x3a3f86,hor:0xf2a266,glow:0xff8a3d,sd:[.6,.08,-.79],h:.5,i:.8,c:0xff9a55,cl:0xffc2a0,ce:0x6a3a55},
@@ -1303,9 +1303,46 @@ const extra=new THREE.Group();S.add(extra);for(let i=0;i<60;i++){const c=new THR
 const drops=Array.from({length:1400},()=>{const a=rnd(0,6.283),r=rnd(4,45);return[M.cos(a)*r,rnd(-20,25),M.sin(a)*r]}),rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(drops.length*6),3));
 const rain=new THREE.LineSegments(rainGeo,new THREE.LineBasicMaterial({color:0xbfd4ee,transparent:true,opacity:.45}));rain.frustumCulled=false;S.add(rain);
 const landing=new THREE.SpotLight(0xfff1d0,0,260,.45,.6,1);landing.position.set(0,2,-3);landing.target.position.set(0,-4,-60);P.add(landing,landing.target);
+// light dusting of snow on ground, trees and buildings
+const snowShader=sh=>{sh.uniforms.wsn=WU.wsn;
+sh.vertexShader='varying vec3 spos;varying float sny;\n'+sh.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+vec4 sp4=vec4(transformed,1.);vec3 sn3=objectNormal;
+#ifdef USE_INSTANCING
+sp4=instanceMatrix*sp4;sn3=mat3(instanceMatrix)*sn3;
+#endif
+spos=(modelMatrix*sp4).xyz;sny=normalize(mat3(modelMatrix)*sn3).y;`);
+sh.fragmentShader='uniform float wsn;varying vec3 spos;varying float sny;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+float spatch=sin(spos.x*.13+sin(spos.z*.071)*2.)*sin(spos.z*.11+sin(spos.x*.047)*2.)*.5+sin(spos.x*.9+spos.y*.7)*sin(spos.z*.8)*.25;
+float samt=wsn*clamp(.08+.5*smoothstep(-.1,.8,abs(sny))+spatch*.2,0.,.65);
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,.93,.97),samt);`)};
+let snowAt=0;const snowScan=()=>{if(performance.now()-snowAt<700)return;snowAt=performance.now();envg.traverse(o=>{const m=o.material;if(!o.isMesh||!m||m.userData.snow||!(m.isMeshLambertMaterial||m.isMeshPhongMaterial))return;m.userData.snow=1;m.onBeforeCompile=snowShader;m.needsUpdate=true})};
+let wfog=false,wsnow=false,snowSet=null,mistSet=null;const lastCam=new V3(),fogCol=new THREE.Color();
+const soft=a=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,'+a+')');r.addColorStop(.45,'rgba(255,255,255,'+a*.6+')');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)};
+// six-armed snow crystals: each size gets its own branch pattern and tilt
+function flake(kind){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
+g.translate(64,64);g.rotate(kind*.35);g.strokeStyle='#fff';g.lineCap='round';g.shadowColor='rgba(190,215,255,.9)';g.shadowBlur=5;
+const line=(x0,y0,x1,y1,w)=>{g.lineWidth=w;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()};
+const B=[[[22,17],[40,12]],[[18,11],[31,19],[45,9]],[[28,22],[46,11]]][kind];
+for(let a=0;a<6;a++){line(0,0,0,-56,6);for(const[d,l]of B)for(const sd of[-1,1])line(0,-d,sd*l*.87,-d-l*.5,4);g.rotate(M.PI/3)}
+if(kind){g.lineWidth=4;g.beginPath();for(let a=0;a<=6;a++){const x=M.cos(a*M.PI/3)*13,y=M.sin(a*M.PI/3)*13;a?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
+return new THREE.CanvasTexture(c)}
+function makeSnow(){return[[.13,HD?900:450],[.26,HD?320:150],[.46,HD?70:30]].map(([size,n],kind)=>{const map=flake(kind);const a=new Float32Array(n*3);for(let i=0;i<n*3;i++)a[i]=(M.random()-.5)*36;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));const o=new THREE.Points(g,new THREE.PointsMaterial({map,size,transparent:true,opacity:.85,depthWrite:false}));o.frustumCulled=false;S.add(o);return o})}
+// wispy banks of drifting mist near the ground
+function makeMist(){const map=soft(.5);return Array.from({length:HD?26:12},()=>{const o=new THREE.Sprite(new THREE.SpriteMaterial({map,transparent:true,opacity:0,depthWrite:false}));o.scale.set(60+M.random()*80,10+M.random()*14,1);o.userData.p=[(M.random()-.5)*400,3+M.random()*14,(M.random()-.5)*400];S.add(o);return o})}
+const wrap=(v,n)=>((v+n/2)%n+n)%n-n/2;
+function fogSnow(dt){dt=dt||0;const cp=C.position,mx=cp.x-lastCam.x,my=cp.y-lastCam.y,mz=cp.z-lastCam.z,jump=M.abs(mx)+M.abs(mz)>40;lastCam.copy(cp);
+WU.wsn.value=wsnow?1:0;if(wsnow)snowScan();
+// fog thins out as you climb above it
+const f=wfog?M.max(0,M.min(1,(220-s.pos.y)/120)):0,u=sky.material.uniforms;
+if(f){fogCol.set([0xc3c9cf,0xc9b8ae,0x2a303b][tod]);u.top.value.lerp(fogCol,f);u.hor.value.lerp(fogCol,f);u.glow.value.multiplyScalar(1-f);S.fog.color.lerp(fogCol,f);S.background.copy(u.hor.value);S.fog.near+=(20-S.fog.near)*f;S.fog.far+=(520-S.fog.far)*f;sun.intensity*=1-.6*f;lamps.visible=true}
+if(wsnow&&!f){S.fog.near=250;S.fog.far=2800}
+if(f&&!mistSet)mistSet=makeMist();
+if(mistSet)mistSet.forEach(o=>{const p=o.userData.p;p[0]+=dt*1.5;o.visible=f>0;o.position.set(cp.x+wrap(p[0]-cp.x,400),p[1],cp.z+wrap(p[2]-cp.z,400));o.material.opacity=.55*f*M.min(1,o.position.distanceTo(cp)/60);o.material.color.copy(S.fog.color)});
+if(wsnow&&!snowSet)snowSet=makeSnow();
+if(snowSet)snowSet.forEach((o,k)=>{o.visible=wsnow;if(!wsnow)return;o.position.copy(cp);o.material.color.setScalar(tod==2?.6:1);const a=o.geometry.attributes.position.array,t=performance.now()/1000;for(let i=0;i<a.length;i+=3){a[i]=wrap(a[i]+(M.sin(t*1.3+i)*.5+WIND.x*.4)*dt-(jump?0:mx),36);a[i+1]=wrap(a[i+1]-(1+k*.35+(i%7)*.08)*dt-(jump?0:my),36);a[i+2]=wrap(a[i+2]+(M.cos(t+i)*.4+WIND.z*.4)*dt-(jump?0:mz),36)}o.geometry.attributes.position.needsUpdate=true})}
 const grey=new THREE.Color(),tint=(c,a,hex)=>c.set(hex).lerp(grey.set(tod==2?0x10151f:0x8d98a6),a);
 function weather(dt){if(s.mode=='menu'&&(live.rw!==RW||Date.now()-live.at>9e5))fetchWeather();
-tod=tsel?tsel-1:sunTod();wx=wsel?wsel-1:live.wx;
+tod=tsel?tsel-1:sunTod();wx=wsel?[0,1,2,1,1][wsel-1]:live.wx;wfog=wsel?wsel==4:!!live.fog;wsnow=wsel?wsel==5:!!live.snow;
 if(fxsel)WIND.set(0,0,0);else if(!wsel&&live.wind){const a=(live.wind[0]+180-(RW.hh??RW.hdg))/57.3,v=M.min(8,live.wind[1]);WIND.set(M.sin(a)*v,0,-M.cos(a)*v)}else{const v=[2,4,7][wx];WIND.set(v*.8,0,v*.6)}
 const k=LOOK[tod],g=[0,.55,.8][wx],u=sky.material.uniforms;
 tint(u.top.value,g,k.top);tint(u.hor.value,g,k.hor);tint(u.glow.value,0,k.glow).multiplyScalar(wx?.15:1);u.sd.value.set(...k.sd).normalize();
@@ -1317,7 +1354,7 @@ WU.wt.value+=dt||0;WU.wsky.value.copy(u.hor.value).lerp(u.top.value,.35);WU.wsun
 sun.position.set(s.pos.x+k.sd[0]*90,s.pos.y+M.max(14,k.sd[1]*120),s.pos.z+k.sd[2]*90);
 stars.visible=tod==2&&wx==0;stars.position.copy(s.pos);landing.intensity=tod==2?2.5:0;
 lamps.visible=tod>0||wx==2;if(lamps.visible&&(lampRW!==RW||lampSolids!==solids))buildLamps();
-rain.visible=wx==2;if(rain.visible){const a=rainGeo.attributes.position.array;drops.forEach((d,i)=>{d[1]-=38*(dt||0);if(d[1]<-20)d[1]+=45;a.set([d[0],d[1],d[2],d[0]+.05,d[1]+1.1,d[2]],i*6)});rainGeo.attributes.position.needsUpdate=true;rain.position.copy(C.position)}}
+rain.visible=wx==2;if(rain.visible){const a=rainGeo.attributes.position.array;drops.forEach((d,i)=>{d[1]-=38*(dt||0);if(d[1]<-20)d[1]+=45;a.set([d[0],d[1],d[2],d[0]+.05,d[1]+1.1,d[2]],i*6)});rainGeo.attributes.position.needsUpdate=true;rain.position.copy(C.position)}fogSnow(dt)}
 // voices, warnings, engine character and menu tune (all made here, no recordings)
 const family=()=>A.jet?(A.stick?'fbw':/^(7|E1)/.test(A.base||A.n)?'jet':'regional'):A.dash?'prop':'light';
 function speak(text,urgent,pitch=1){const y=window.speechSynthesis;if(muted||voxOff||!volCall||!y)return;if(urgent)y.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.volume=volCall;u.rate=urgent?1.2:1;u.pitch=pitch;y.speak(u)}
