@@ -266,6 +266,7 @@ if(d<(HD?2400:1800)||(d<(HD?6000:4800)&&face>.35))want.push({k,tx,ty,d});if(d<(H
 for(const[k,t]of live)if(t&&!keep.has(k)){bg.remove(t.mesh);free(t.mesh);live.delete(k);dirty=true}
 for(const{k,tx,ty}of want.sort((a,b)=>a.d-b.d)){if(busy>=(HD?6:3))break;if(live.has(k))continue;busy++;live.set(k,null);
 get(tx,ty).then(walls=>(queue=queue.then(()=>new Promise(r=>setTimeout(r,60)))).then(()=>walls)).then(walls=>{if(job!==mapJob)return;const mesh=build(walls);bg.add(mesh);live.set(k,{mesh,walls});dirty=true;if(first){first=false;o.ready()}}).catch(()=>live.delete(k)).finally(()=>busy--)}
+if(mapLoad==.9&&want.every(w=>w.d>2400||live.get(w.k)))mapLoad=1;
 if(dirty){dirty=false;solids=[...live.values()].flatMap(t=>t?t.walls:[])}};tick()}
 // real hills and mountains from free AWS Terrain Tiles, flattened around the runway and flying circuit
 let terr=null;
@@ -287,7 +288,7 @@ for(const l of found)l('transportation',(rings,q,type)=>{if(type!=2||q.brunnel==
 for(const r of rings)for(let i=1;i<r.length;i++){const[ax,az]=r[i-1],[bx,bz]=r[i];if(M.abs(ax)>3000||M.abs(az-cz)>3000)continue;const len=M.hypot(bx-ax,bz-az),n=M.max(1,M.ceil(len/16));
 for(let k=0;k<n;k++){const a=[ax+(bx-ax)*k/n,az+(bz-az)*k/n],b=[ax+(bx-ax)*(k+1)/n,az+(bz-az)*(k+1)/n];strip(road,a,b,0,w,.25,path?0xb7a98a:0x565b63);if(path)continue;
 if(big){strip(line,a,b,0,.5,.35,0xf2c23e);for(const e of[-1,1])strip(line,a,b,e*(w/2-.8),.4,.35,0xf4f4f0)}else if(k%2==0)strip(line,a,b,0,.35,.35,0xf4f4f0)}}});
-[road,line].forEach((o,i)=>{if(!o.p.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(o.c,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(o.p.map((v,j)=>j%3==1?1:0),3));const f=-8-i*4,m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:f,polygonOffsetUnits:f}));m.receiveShadow=true;envg.add(m)})}
+[road,line].forEach((o,i)=>{if(!o.p.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(o.c,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(o.p.map((v,j)=>j%3==1?1:0),3));const f=-8-i*4,m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:f}));m.receiveShadow=true;envg.add(m)})}
 // 3D trees wherever the real map shows woods
 // layered plants: each kind is one merged shape, drawn many times
 function plantGeo(kind){const P=[],N=[],Cl=[],add=(g,col,x,y,z,sx=1,sy=1,sz=1,rz=0,ry=0)=>{const n=g.index?g.toNonIndexed():g,m=new THREE.Matrix4().compose(new V3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,ry,rz,'YXZ')),new V3(sx,sy,sz));n.applyMatrix4(m);const c=new THREE.Color(col),a=n.attributes.position;for(let i=0;i<a.count;i++){P.push(a.getX(i),a.getY(i),a.getZ(i));N.push(n.attributes.normal.getX(i),n.attributes.normal.getY(i),n.attributes.normal.getZ(i));Cl.push(c.r,c.g,c.b)}n.dispose();if(n!==g)g.dispose()};
@@ -393,8 +394,8 @@ if(Math.abs(la-51.47)<.03&&Math.abs(lo+.45)<.06)heathrow(loc,aprons);
 merge(envg,true);note_('OpenFreeMap © OpenMapTiles, data from OpenStreetMap'+(lite?' · Data saver':''));mapLoad=lite?1:.75;if(lite)return;
 (async()=>{const found=[];await tiles(14,2,l=>found.push(l));if(job!=mapJob)return;const sheet_=(S_,segs,lift)=>{const px=Math.min(HD&&!IOS?4096:2048,R.capabilities.maxTextureSize),f=px/S_,c=document.createElement('canvas');c.width=c.height=px;const d=c.getContext('2d');d.fillStyle='#b9b8a4';d.fillRect(0,0,px,px);d.lineCap=d.lineJoin='round';
 for(const[name,col]of[['landcover','#83a862'],['park','#6fa552'],['water','#2f7fb5'],['waterway','#2f7fb5'],['aeroway','#8b8f96'],['transportation','#f4f4f0']])for(const l of found)l(name,(rings,q,type)=>{if(q.brunnel=='tunnel'||q.class=='runway'||q.class=='aerodrome'||q.class=='heliport')return;d.beginPath();for(const r of rings)r.forEach(([x,z],i)=>d[i?'lineTo':'moveTo']((x+S_/2)*f,(z-cz+S_/2)*f));if(type==3){d.fillStyle=col;d.fill('evenodd')}else if(type==2){const wide=name=='waterway'?20:name=='aeroway'?23:/motorway|trunk|primary/.test(q.class)?18:/path|track/.test(q.class)?3:9;d.strokeStyle=name=='transportation'&&wide>12?'#f2c85b':col;d.lineWidth=wide*f;d.stroke()}});
-const g=new THREE.PlaneGeometry(S_,S_,segs,segs);g.rotateX(-Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,groundH(p.getX(i),p.getZ(i)+cz)-1.1+lift);g.computeVertexNormals();const t2=new THREE.CanvasTexture(c);t2.anisotropy=R.capabilities.getMaxAnisotropy();const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:t2,polygonOffset:true,polygonOffsetFactor:-2-lift*20,polygonOffsetUnits:-2-lift*20}));m.position.z=cz;envg.add(m)};
-sheet_(6000,200,0);if(HD&&!IOS)sheet_(2400,160,.08);mapRoads(found,cz);mapTrees(found,cz);if(job==mapJob)mapLoad=1})().catch(()=>{if(job==mapJob)mapLoad=1});
+const g=new THREE.PlaneGeometry(S_,S_,segs,segs);g.rotateX(-Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,groundH(p.getX(i),p.getZ(i)+cz)-1.1+lift);g.computeVertexNormals();const t2=new THREE.CanvasTexture(c);t2.anisotropy=R.capabilities.getMaxAnisotropy();const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:t2,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:-2-lift*20}));m.position.z=cz;envg.add(m)};
+sheet_(6000,200,0);if(HD&&!IOS)sheet_(2400,160,.08);mapRoads(found,cz);mapTrees(found,cz);if(job==mapJob)mapLoad=.9})().catch(()=>{if(job==mapJob)mapLoad=1});
 streamCity({job,VectorTile,Pbf,url,loc,la,lo,H,kx,L,ready:()=>fallback.forEach(o=>{free(o);envg.remove(o)})})}catch(e){if(job!=mapJob)return;mapLoad=1;const why=(e&&e.message)||'network';note_('Map unavailable ('+why+'): showing simple scenery');
 if(!hills&&!lite)try{const c=document.createElement('canvas');c.width=c.height=4;const g=c.getContext('2d');g.fillStyle='#83a862';g.fillRect(0,0,4,4);await terrain(job,la,lo,H,kx,cz,L,new THREE.CanvasTexture(c))}catch(x){}}}
 // no explosions near major landmarks: real places, plus wherever the game draws its own versions
@@ -573,7 +574,7 @@ function fitSet(){}
 addEventListener('resize',()=>setTimeout(fitSet,100))
 function remember(){try{localStorage.skyRW=JSON.stringify(RW);localStorage.skyPlane=A.n;localStorage.skyCam=cam}catch(e){}}
 function menu(){reset();remember();let best=0;try{best=+localStorage.sky||0}catch(e){}
-panel('<h1>LANA’S SKIES</h1><p>The art of flight · version 56<br>'+RW.name+', runway '+RW.n+', '+Math.round(RW.len)+' m<br>Best score: '+best+' / 900</p>',[['Choose plane',()=>hangar()],['Airports',()=>airports([])],['Just fly ▶',quickStart],['Full flight (scored)',walk],['Missions',missions],['Settings',()=>settings(menu)]]);
+panel('<h1>LANA’S SKIES</h1><p>The art of flight · version 57<br>'+RW.name+', runway '+RW.n+', '+Math.round(RW.len)+' m<br>Best score: '+best+' / 900</p>',[['Choose plane',()=>hangar()],['Airports',()=>airports([])],['Just fly ▶',quickStart],['Full flight (scored)',walk],['Missions',missions],['Settings',()=>settings(menu)]]);
 const d=$('panel').lastChild;d.insertAdjacentHTML('beforebegin','<p id="wxline"></p>');liveLine();
 $('panel').insertAdjacentHTML('beforeend','<small>Map: <a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://openmaptiles.org" target="_blank">OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>. Weather: <a href="https://api.met.no" target="_blank">MET Norway</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>, simplified. Airports: OurAirports. Place names: Wikidata. Elevation: AWS Terrain Tiles (Mapzen).</small>');
 d.insertAdjacentHTML('beforebegin','<p><b>'+A.l+'</b><br>'+A.d+'</p>')}
@@ -1325,7 +1326,7 @@ if(s.mode=='menu')spool=0;else if(!paused)spool+=((on?1:0)-spool)*M.min(1,dt*1.2
 const step=paused?0:dt*spool*(10+14*$('thr').value/100);const first=A.twin&&!DIM[A.n]?1:0;props.forEach((q,i)=>q.rotation.z+=step*(i==first&&engDown(0)?.12:1));
 (cab.userData.props||[]).forEach((p,i)=>{const k=i==0&&engDown(0)?.12:1;p.rot.rotation.z+=step*k;p.blade.opacity=p.tip.opacity=1-.4*spool*(k<1?0:1);p.disc.opacity=.18*spool*(k<1?0:1)})}
 let prev=0,camPsi=-M.PI/2;function loop(t){const dt=M.min(.04,(t-last)/1000);last=t;
-if(['taxi','takeoff','circuit','final','roll'].includes(s.mode)&&$('panel').hidden&&!document.hidden){const real=M.min(.25,(t-prev)/1000),n=M.ceil(real/.033);for(let i=0;i<n&&s.mode!='end'&&s.mode!='crash'&&$('panel').hidden;i++)step(real/n)}prev=t;
+if(['taxi','takeoff','circuit','final','roll'].includes(s.mode)&&$('panel').hidden&&!document.hidden&&!loadBox){const real=M.min(.25,(t-prev)/1000),n=M.ceil(real/.033);for(let i=0;i<n&&s.mode!='end'&&s.mode!='crash'&&$('panel').hidden;i++)step(real/n)}prev=t;
 P.position.copy(s.pos);P.rotation.set(s.th,-s.psi,-s.phi);sky.position.copy(s.pos);sun.position.set(s.pos.x+50,s.pos.y+55,s.pos.z-30);sun.target.position.copy(s.pos);blur.visible=!A.twin&&s.mode!='menu'&&s.mode!='end';animGear();guideBox();spinEngines(dt||0);
 sounds(t);extraSounds(t);
 ui();
@@ -1495,7 +1496,7 @@ addEventListener('pagehide',remember);document.addEventListener('visibilitychang
 let loadBox=null;
 function awaitMap(){if(mapLoad>=1||loadBox||!$('panel').hidden)return;const el=loadBox=document.createElement('div'),t0=Date.now();el.id='load';
 el.innerHTML='<div><small>PREPARING YOUR RUNWAY</small><b></b><span><i></i></span><em></em></div>';el.querySelector('b').textContent=RW.name+' · '+RW.n;document.body.append(el);let shown=0;
-const step=()=>{const late=Date.now()-t0>30000;shown+=(M.min(mapLoad+.2,mapLoad>=1?1:.95)-shown)*.08;el.querySelector('i').style.width=shown*100+'%';el.querySelector('em').textContent=M.round(shown*100)+'%';
+const step=()=>{const late=Date.now()-t0>45000;shown+=(M.min(mapLoad+.2,mapLoad>=1?1:.95)-shown)*.08;el.querySelector('i').style.width=shown*100+'%';el.querySelector('em').textContent=M.round(shown*100)+'%';
 if(late||mapLoad>=1&&shown>.98){el.remove();loadBox=null}else setTimeout(step,80)};step()}
 const _quick=quickStart;quickStart=function(){_quick();awaitMap()};
 const _walk=walk;walk=function(){_walk();awaitMap()};
