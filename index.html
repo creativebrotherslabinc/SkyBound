@@ -129,6 +129,7 @@ body.land.cock.scr #hud #top button{width:90px;padding:4px 2px}
 body.land.cock.scr #trim{left:calc(50% + (var(--mh) + 6px)/var(--z,1));transform:none;bottom:10px}
 body.land.cock #mfd{bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}
 #panel.pz{background:#0002;justify-content:center}#panel.pz .card{box-sizing:border-box;width:min(280px,100%);max-height:100%;overflow:auto;flex-shrink:1;background:#0a1c33a6;border:1px solid #fff3;border-radius:18px;padding:14px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}#panel.pz .card h2{font-size:22px}#panel.pz .card p{margin:6px 0 10px}#panel.pz .card button{display:block;width:100%;margin:8px 0;padding:11px}
+#load{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:0 20px calc(18vh + env(safe-area-inset-bottom,0px));background:linear-gradient(#06152a55,#06152af2)}#load>div{width:100%;max-width:340px;box-sizing:border-box;padding:18px;border-radius:18px;background:#0a1c33e6;border:1px solid #ffcf3f66;box-shadow:0 12px 40px #000a;text-align:center}#load small{display:block;color:#ffcf3f;letter-spacing:.18em;font-size:11px}#load b{display:block;margin:6px 0 14px;font-size:16px}#load span{display:block;height:8px;border-radius:8px;background:#ffffff1f;overflow:hidden}#load i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c8901a,#ffe58a);box-shadow:0 0 12px #ffcf3f}#load em{display:block;margin-top:8px;font-style:normal;font-size:12px;opacity:.7}
 </style><style>
 .swap #pwr{left:auto!important;right:8px}
 .swap #mix{left:auto!important;right:68px}
@@ -274,9 +275,9 @@ async function terrain(job,la,lo,H,kx,cz,L,map){const n=2048,tiles=new Map(),N=4
 const height=async(x,z)=>{const w=450-z,a=(la+(-x*Math.sin(H)+w*Math.cos(H))/110540)/57.3,b=lo+(x*Math.cos(H)+w*Math.sin(H))/kx,X=(b+180)/360*n,Y=(1-Math.log(Math.tan(a)+1/Math.cos(a))/Math.PI)/2*n,tx=Math.floor(X),ty=Math.floor(Y),k=tx+'/'+ty;
 if(!tiles.has(k))tiles.set(k,grab('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/11/'+((tx+n)%n)+'/'+ty+'.png').then(async q=>{if(!q.ok)throw 0;const im=await createImageBitmap(await q.blob(),{colorSpaceConversion:'none'}),c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);return g.getImageData(0,0,256,256).data}));
 const px=await tiles.get(k),o=(Math.floor((Y-ty)*256)*256+Math.floor((X-tx)*256))*4;return px[o]*256+px[o+1]+px[o+2]/256-32768};
-const zero=await height(0,450-L/2),jobs=[];for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=-half+i*2*half/(N-1),z=cz-half+j*2*half/(N-1);jobs.push(height(x,z).then(e=>{let h=Math.max(0,e-zero);const r=Math.hypot(x,z-Math.max(450-L,Math.min(450,z)));h*=Math.max(0,Math.min(1,(r-500)/1200));
+const zero=await height(0,450-L/2),jobs=[];for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=-half+i*2*half/(N-1),z=cz-half+j*2*half/(N-1);jobs.push(height(x,z).then(e=>{let h=e-zero;const r=Math.hypot(x,z-Math.max(450-L,Math.min(450,z)));h*=Math.max(0,Math.min(1,h>0?(r-500)/1200:(r-260)/300));
 if(h>low&&Math.abs(x)<9000&&Math.abs(z-cz)<9000)for(let s=1;s<path.length;s++){const[ax,az]=path[s-1],dx=path[s][0]-ax,dz=path[s][1]-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1))),q=Math.hypot(x-ax-dx*t,z-az-dz*t);if(q<600){h=low;break}}d[j*N+i]=h;sea[j*N+i]=e<=0}))}
-await Promise.all(jobs);if(job!==mapJob)return;terr={d,N,half,cz};
+await Promise.all(jobs);if(job!==mapJob)return;terr={d,N,half,cz};if(baseMesh){let low_=0;for(const v of d)if(v<low_)low_=v;baseMesh.position.y=low_-10}
 const sheet=(size,seg,drop,mat,paint)=>{const g=new THREE.PlaneGeometry(size,size,seg,seg);g.rotateX(-Math.PI/2);const p=g.attributes.position,col=[];for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i)+cz,h=groundH(x,z);let y=h-drop;if(paint){const q=Math.round((x+half)/(2*half)*(N-1)),r=Math.round((z-cz+half)/(2*half)*(N-1)),c=new THREE.Color(sea[r*N+q]?0x2f7fb5:h>1800?0xeef2f5:h>900?0x8d8578:h>250?0x4f7a45:0x83a862);if(!sea[r*N+q])c.multiplyScalar(.82+noise(x/260,z/260)*.24+noise(x/900,z/900)*.14);col.push(c.r,c.g,c.b);if(Math.abs(x)<7800&&Math.abs(z-cz)<7800)y-=60}p.setXYZ(i,x,y,z)}if(paint)g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();envg.add(new THREE.Mesh(g,mat))};
 sheet(16000,320,1.5,new THREE.MeshLambertMaterial({map}),false);sheet(2*half,N-1,4,new THREE.MeshLambertMaterial({vertexColors:true}),true)}
 // roads as real 3D shapes, so their edges stay sharp however close you fly
@@ -369,7 +370,8 @@ let saver=false,autoSave=false;try{saver=localStorage.skySaver=='1';autoSave=loc
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 const weakNet=()=>{const c=navigator.connection;return !!c&&(c.saveData||/2g|3g/.test(c.effectiveType)||c.downlink<1.5)};
 const grab=(u,n=3)=>fetch(u,{signal:AbortSignal.timeout(15000)}).then(q=>{if(!q.ok)throw new Error('HTTP '+q.status);return q}).catch(e=>{if(n<2)throw e;return new Promise(r=>setTimeout(r,800)).then(()=>grab(u,n-1))});
-async function real(){const job=++mapJob;let lite=saver||autoSave&&weakNet();const t0=performance.now();const base=flat(20000,20000,0,-.6,0,null);base.material.color.set(0x6f9a55);base.position.y=-5;envg.add(base);S.fog.color.set(0xcce8f7);
+let mapLoad=1,baseMesh=null;
+async function real(){const job=++mapJob;mapLoad=.1;let lite=saver||autoSave&&weakNet();const t0=performance.now();const base=flat(20000,20000,0,-.6,0,null);base.material.color.set(0x6f9a55);base.position.y=-5;envg.add(base);baseMesh=base;S.fog.color.set(0xcce8f7);
 const[la,lo]=RW.m||[RW.la,RW.lo],H=(RW.hh??RW.hdg)/57.3,kx=111320*Math.cos(la/57.3),L=RW.len,cz=450-L/2;
 const loc=(a,b)=>{const E=(b-lo)*kx,N=(a-la)*110540;return[E*Math.cos(H)-N*Math.sin(H),450-(E*Math.sin(H)+N*Math.cos(H))]};
 const before=envg.children.length;city(loc,base,la,lo);const fallback=envg.children.slice(before);
@@ -382,24 +384,24 @@ for(const[tx,ty]of near)all.push(grab(url.replace('{z}',z).replace('{x}',(tx+n)%
 fn((name,each)=>{const l=t.layers[name];if(!l)return;for(let i=0;i<l.length;i++){const f=l.feature(i),rings=f.loadGeometry().map(g=>g.map(v=>loc(Math.atan(Math.sinh(Math.PI*(1-2*(ty+v.y/l.extent)/n)))*57.29578,(tx+v.x/l.extent)/n*360-180)));each(rings,f.properties,f.type,f.loadGeometry())}});ok++}).catch(()=>{}));await Promise.all(all);if(!ok)throw new Error('no map tiles')};
 const size=Math.min(HD&&!IOS?4096:2048,R.capabilities.maxTextureSize),k=size/16000,cv=document.createElement('canvas');cv.width=cv.height=size;const g=cv.getContext('2d');g.fillStyle='#b9b8a4';g.fillRect(0,0,size,size);
 const path=rings=>{g.beginPath();for(const r of rings)r.forEach(([x,z],i)=>g[i?'lineTo':'moveTo']((x+8000)*k,(z-cz+8000)*k))};
-const aprons=[];const ground=[];await tiles(12,lite?1:2,layers=>ground.push(layers));if(autoSave&&performance.now()-t0>8000)lite=true;
+const aprons=[];const ground=[];await tiles(12,lite?1:2,layers=>ground.push(layers));if(job==mapJob)mapLoad=.45;if(autoSave&&performance.now()-t0>8000)lite=true;
 for(const[name,col,w]of[['landcover','#83a862'],['park','#77ab5c'],['water','#2f7fb5'],['waterway','#2f7fb5',25],['aeroway','#8b8f96',30],['transportation','#ffffff',12]])for(const layers of ground)layers(name,(rings,q,type)=>{if(q.brunnel=='tunnel'||q.class=='runway'||q.class=='aerodrome'||q.class=='heliport')return;path(rings);if(q.class=='apron'&&type==3&&rings[0].length>3){const r=rings[0];aprons.push([0,1].map(i=>r.reduce((t,v)=>t+v[i],0)/r.length))}if(type==3){g.fillStyle=col;g.fill('evenodd')}else if(type==2){g.strokeStyle=col;g.lineWidth=Math.max(1,(w||12)*k);g.stroke()}});
 for(const layers of ground)layers('aeroway',(rings,q,type)=>{if(q.class=='taxiway'&&type==2){path(rings);g.strokeStyle='#e8c547';g.lineWidth=1;g.stroke()}});
 if(job!=mapJob)return;
 const t=new THREE.CanvasTexture(cv);t.anisotropy=R.capabilities.getMaxAnisotropy();try{if(lite)throw 0;await terrain(job,la,lo,H,kx,cz,L,t);hills=true}catch(e){terr=null;envg.add(flat(16000,16000,0,-1.5,cz,t))}if(job!=mapJob)return;base.material.color.set(0xb9b8a4);
 if(Math.abs(la-51.47)<.03&&Math.abs(lo+.45)<.06)heathrow(loc,aprons);
-merge(envg,true);note_('OpenFreeMap © OpenMapTiles, data from OpenStreetMap'+(lite?' · Data saver':''));if(lite)return;
+merge(envg,true);note_('OpenFreeMap © OpenMapTiles, data from OpenStreetMap'+(lite?' · Data saver':''));mapLoad=lite?1:.75;if(lite)return;
 (async()=>{const found=[];await tiles(14,2,l=>found.push(l));if(job!=mapJob)return;const sheet_=(S_,segs,lift)=>{const px=Math.min(HD&&!IOS?4096:2048,R.capabilities.maxTextureSize),f=px/S_,c=document.createElement('canvas');c.width=c.height=px;const d=c.getContext('2d');d.fillStyle='#b9b8a4';d.fillRect(0,0,px,px);d.lineCap=d.lineJoin='round';
 for(const[name,col]of[['landcover','#83a862'],['park','#6fa552'],['water','#2f7fb5'],['waterway','#2f7fb5'],['aeroway','#8b8f96'],['transportation','#f4f4f0']])for(const l of found)l(name,(rings,q,type)=>{if(q.brunnel=='tunnel'||q.class=='runway'||q.class=='aerodrome'||q.class=='heliport')return;d.beginPath();for(const r of rings)r.forEach(([x,z],i)=>d[i?'lineTo':'moveTo']((x+S_/2)*f,(z-cz+S_/2)*f));if(type==3){d.fillStyle=col;d.fill('evenodd')}else if(type==2){const wide=name=='waterway'?20:name=='aeroway'?23:/motorway|trunk|primary/.test(q.class)?18:/path|track/.test(q.class)?3:9;d.strokeStyle=name=='transportation'&&wide>12?'#f2c85b':col;d.lineWidth=wide*f;d.stroke()}});
 const g=new THREE.PlaneGeometry(S_,S_,segs,segs);g.rotateX(-Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,groundH(p.getX(i),p.getZ(i)+cz)-1.1+lift);g.computeVertexNormals();const t2=new THREE.CanvasTexture(c);t2.anisotropy=R.capabilities.getMaxAnisotropy();const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:t2,polygonOffset:true,polygonOffsetFactor:-2-lift*20,polygonOffsetUnits:-2-lift*20}));m.position.z=cz;envg.add(m)};
-sheet_(6000,200,0);if(HD&&!IOS)sheet_(2400,160,.08);mapRoads(found,cz);mapTrees(found,cz)})().catch(()=>{});
-streamCity({job,VectorTile,Pbf,url,loc,la,lo,H,kx,L,ready:()=>fallback.forEach(o=>{free(o);envg.remove(o)})})}catch(e){if(job!=mapJob)return;const why=(e&&e.message)||'network';note_('Map unavailable ('+why+'): showing simple scenery');
+sheet_(6000,200,0);if(HD&&!IOS)sheet_(2400,160,.08);mapRoads(found,cz);mapTrees(found,cz);if(job==mapJob)mapLoad=1})().catch(()=>{if(job==mapJob)mapLoad=1});
+streamCity({job,VectorTile,Pbf,url,loc,la,lo,H,kx,L,ready:()=>fallback.forEach(o=>{free(o);envg.remove(o)})})}catch(e){if(job!=mapJob)return;mapLoad=1;const why=(e&&e.message)||'network';note_('Map unavailable ('+why+'): showing simple scenery');
 if(!hills&&!lite)try{const c=document.createElement('canvas');c.width=c.height=4;const g=c.getContext('2d');g.fillStyle='#83a862';g.fillRect(0,0,4,4);await terrain(job,la,lo,H,kx,cz,L,new THREE.CanvasTexture(c))}catch(x){}}}
 // no explosions near major landmarks: real places, plus wherever the game draws its own versions
 const LANDMARKS='51.5007,-.1246 51.5055,-.0754 51.5081,-.0759 48.8584,2.2945 48.853,2.3499 48.8738,2.295 40.6892,-74.0445 38.8895,-77.0353 38.8899,-77.0091 38.8977,-77.0365 38.871,-77.056 45.4248,-75.6999 35.6586,139.7454 35.7101,139.8107 39.9163,116.3972 55.752,37.6175 52.5163,13.3777 52.5208,13.4094 40.418,-3.7143 41.8902,12.4922 41.9022,12.4539 29.9792,31.1342 30.046,31.2243 24.7113,46.6744 25.1972,55.2744 24.4128,54.475 35.6997,51.338 35.7448,51.3753 28.6129,77.2295 28.6143,77.1996 13.75,100.4913 3.158,101.7117 1.2834,103.8607 -6.1754,106.8272 14.5826,120.9787 37.5512,126.9882 -35.308,149.1245 -41.2784,174.7767 -15.7997,-47.8645 -34.6037,-58.3816 19.427,-99.1677 23.1353,-82.3599 -12.046,-77.0305 4.5981,-74.0758 59.3275,18.0543 38.6916,-9.216 37.9715,23.7267 39.925,32.837 9.03,38.74 -1.2884,36.8233 47.507,19.0457 50.895,4.3415 48.2085,16.3731'.split(' ').map(a=>a.split(',').map(Number));
 let marks=[];const nearLandmark=p=>marks.some(([x,z,r])=>Math.hypot(p.x-x,p.z-z)<r);
 function markReal(){if(RW.la==null)return;const[la,lo]=RW.m||[RW.la,RW.lo],H=(RW.hh??RW.hdg)/57.3,kx=111320*Math.cos(la/57.3);for(const[a,b]of LANDMARKS){const E=(b-lo)*kx,N=(a-la)*110540;marks.push([E*Math.cos(H)-N*Math.sin(H),450-(E*Math.sin(H)+N*Math.cos(H)),700])}}
-let gen=[];function theme(){if(skyline){S.remove(skyline);free(skyline);skyline.geometry.dispose();skyline=null}terr=null;solids=[];peaks=[];marksBox=[];marks=[];markReal();free(envg);envg.clear();gen.forEach(o=>o.visible=RW.la==null);apr.forEach(o=>o.visible=RW.la==null);mapJob++;note_('');if(RW.la!=null){real();return}const la=RW.la,lo=RW.lo,el=RW.el;let seed=7;for(const ch of RW.name)seed=(seed*31+ch.charCodeAt(0))%2147483647;
+let gen=[];function theme(){if(skyline){S.remove(skyline);free(skyline);skyline.geometry.dispose();skyline=null}terr=null;solids=[];peaks=[];marksBox=[];marks=[];markReal();free(envg);envg.clear();gen.forEach(o=>o.visible=RW.la==null);apr.forEach(o=>o.visible=RW.la==null);mapJob++;mapLoad=1;note_('');if(RW.la!=null){real();return}const la=RW.la,lo=RW.lo,el=RW.el;let seed=7;for(const ch of RW.name)seed=(seed*31+ch.charCodeAt(0))%2147483647;
 const q=()=>(seed=(seed*48271)%2147483647)/2147483647,rg=(a,b)=>a+q()*(b-a),inb=l=>la!=null&&l.some(([a,b,c,d])=>la>=a&&la<=b&&lo>=c&&lo<=d);
 const kind=la==null?'mild':Math.abs(la)>62||el>3800?'snow':inb([[15,32,-16,34],[14,33,34,60],[-31,-19,118,143],[30,39,-118,-104],[37,47,52,110],[-28,-15,-76,-68],[-29,-18,12,22]])?'desert':Math.abs(la)<23.5?'tropic':'mild';
 const hills=el>900||inb([[26,36,72,100],[44,48,5,14],[35,55,-120,-105],[32,33.2,-17.5,-16],[45,48,-1,4]])&&el>250||el>400&&inb([[-45,10,-80,-66]]);
@@ -571,7 +573,7 @@ function fitSet(){}
 addEventListener('resize',()=>setTimeout(fitSet,100))
 function remember(){try{localStorage.skyRW=JSON.stringify(RW);localStorage.skyPlane=A.n;localStorage.skyCam=cam}catch(e){}}
 function menu(){reset();remember();let best=0;try{best=+localStorage.sky||0}catch(e){}
-panel('<h1>LANA’S SKIES</h1><p>The art of flight · version 55<br>'+RW.name+', runway '+RW.n+', '+Math.round(RW.len)+' m<br>Best score: '+best+' / 900</p>',[['Choose plane',()=>hangar()],['Airports',()=>airports([])],['Just fly ▶',quickStart],['Full flight (scored)',walk],['Missions',missions],['Settings',()=>settings(menu)]]);
+panel('<h1>LANA’S SKIES</h1><p>The art of flight · version 56<br>'+RW.name+', runway '+RW.n+', '+Math.round(RW.len)+' m<br>Best score: '+best+' / 900</p>',[['Choose plane',()=>hangar()],['Airports',()=>airports([])],['Just fly ▶',quickStart],['Full flight (scored)',walk],['Missions',missions],['Settings',()=>settings(menu)]]);
 const d=$('panel').lastChild;d.insertAdjacentHTML('beforebegin','<p id="wxline"></p>');liveLine();
 $('panel').insertAdjacentHTML('beforeend','<small>Map: <a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://openmaptiles.org" target="_blank">OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>. Weather: <a href="https://api.met.no" target="_blank">MET Norway</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>, simplified. Airports: OurAirports. Place names: Wikidata. Elevation: AWS Terrain Tiles (Mapzen).</small>');
 d.insertAdjacentHTML('beforebegin','<p><b>'+A.l+'</b><br>'+A.d+'</p>')}
@@ -1143,7 +1145,7 @@ if(!s.air){if(!paved){if(gs>15)return finish(false,'Runway excursion at speed.')
 if(s.mode=='taxi'){if(gs*1.944>20&&!s.fast&&!onRw){s.fast=true;note('taxi',40,'Taxied faster than 20 kt')}
 if(onRw&&M.abs(p.x)<6&&M.abs(M.sin(s.psi))<.2&&M.cos(s.psi)>0){s.mode='takeoff';if(flaps/(A.f.length-1)>.7)note('to',80,'Takeoff with landing flaps')}}}
 if(s.mode=='takeoff'&&s.air){s.mode='circuit';if(kt<A.vr-5)note('to',50,'Lifted off too slowly');if(M.abs(p.x)>8)note('to',40,'Off the centreline')}
-if(s.air&&p.y<=0){const sink=-v.y;
+if(s.air&&p.y<=M.min(0,groundH(p.x,p.z))){const sink=-v.y;
 if(!onRw)return finish(false,'Touched down off the runway.');if(sink>4||M.abs(s.phi)>.25||s.th<-.03)return finish(false,`Crash landing: ${(sink*197).toFixed(0)} ft/min sink. Flare gently and keep wings level.`);
 if(s.mode=='circuit'&&s.wp==0&&sink<3){s.air=false;p.y=0;s.mode='takeoff';return}
 if(A.gear&&!gear)return finish(false,'Gear-up landing. Lower the gear before final.');
@@ -1489,5 +1491,13 @@ cabin();
 // pick up where the player left off: airport, plane and view
 try{const r=JSON.parse(localStorage.skyRW||'null'),i=PL.findIndex(a=>a.n==localStorage.skyPlane);if(r&&r.name&&r.len>0){RW=r;runway()}if(i>=0)pick(i);cam=(+localStorage.skyCam||0)%4}catch(e){}
 addEventListener('pagehide',remember);document.addEventListener('visibilitychange',()=>{if(document.hidden)remember()});
+// loading screen: only shown if a flight starts before the map around the runway is ready
+let loadBox=null;
+function awaitMap(){if(mapLoad>=1||loadBox||!$('panel').hidden)return;const el=loadBox=document.createElement('div'),t0=Date.now();el.id='load';
+el.innerHTML='<div><small>PREPARING YOUR RUNWAY</small><b></b><span><i></i></span><em></em></div>';el.querySelector('b').textContent=RW.name+' · '+RW.n;document.body.append(el);let shown=0;
+const step=()=>{const late=Date.now()-t0>30000;shown+=(M.min(mapLoad+.2,mapLoad>=1?1:.95)-shown)*.08;el.querySelector('i').style.width=shown*100+'%';el.querySelector('em').textContent=M.round(shown*100)+'%';
+if(late||mapLoad>=1&&shown>.98){el.remove();loadBox=null}else setTimeout(step,80)};step()}
+const _quick=quickStart;quickStart=function(){_quick();awaitMap()};
+const _walk=walk;walk=function(){_walk();awaitMap()};
 menu();requestAnimationFrame(loop);
 </script></body></html>
