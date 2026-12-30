@@ -127,6 +127,7 @@ body.land.cock.scr #hud>#top{left:auto;right:calc(50% + var(--mh) + 6px);transfo
 body.land.cock.scr #hud #top button{width:90px;padding:4px 2px}
 body.land.cock.scr #trim{left:calc(50% + (var(--mh) + 6px)/var(--z,1));transform:none;bottom:10px}
 body.land.cock #mfd{bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}
+#panel.pz{background:#0002;justify-content:center}#panel.pz .card{box-sizing:border-box;width:min(280px,100%);max-height:100%;overflow:auto;flex-shrink:1;background:#0a1c33a6;border:1px solid #fff3;border-radius:18px;padding:14px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}#panel.pz .card h2{font-size:22px}#panel.pz .card p{margin:6px 0 10px}#panel.pz .card button{display:block;width:100%;margin:8px 0;padding:11px}
 </style><style>
 .swap #pwr{left:auto!important;right:8px}
 .swap #mix{left:auto!important;right:68px}
@@ -512,7 +513,7 @@ const WIND=new V3(1.5,0,0),FL=[0,10,20,30];
 function rud(){return M.max(-1,M.min(1,keys.r+trim))}
 function setTrim(v){trim=M.round(M.max(-.5,M.min(.5,v))*20)/20;const n=M.round(trim*20);$('trim').children[1].textContent='Trim '+(n<0?'L'+-n:n>0?'R'+n:0)}
 function reset(){try{gear=true;gearK=1}catch(e){}setTrim(0);warnReset();if(baseWP){WP=baseWP;baseWP=null}const jb=$('job');if(jb)jb.hidden=true;s={mode:'menu',pos:new V3(80,0,420),v:new V3(),psi:-M.PI/2,th:0,phi:0,air:false,wp:0,t:0,pre:100,start:100,taxi:150,to:200,pat:100,notes:[],off:false,fast:false,land:null};flaps=0;mix=1;brake=true;$('thr').value=0;ring.visible=false}
-function panel(h,list=[]){const p=$('panel');p.classList.remove('list','set');p.hidden=false;p.innerHTML=h;const d=document.createElement('div');p.append(d);for(const[t,fn]of list){const b=document.createElement('button');b.textContent=t;b.onclick=()=>fn(b);d.append(b)}}
+function panel(h,list=[]){const p=$('panel');p.classList.remove('list','set','pz');p.hidden=false;p.innerHTML=h;const d=document.createElement('div');p.append(d);for(const[t,fn]of list){const b=document.createElement('button');b.textContent=t;b.onclick=()=>fn(b);d.append(b)}}
 let lastSay='',sayT=0;const show_=()=>{const m=$('msg');m.style.opacity=1;clearTimeout(sayT);if(!lastSay.startsWith('STALL'))sayT=setTimeout(()=>m.style.opacity=0,6000)};
 const say=t=>{if(t===lastSay)return;lastSay=t;$('msg').textContent=t;show_()};
 function note(k,p,t){s[k]=M.max(0,s[k]-p);s.notes.push('−'+p+' '+t)}
@@ -584,7 +585,7 @@ function fitSet(){}
 addEventListener('resize',()=>setTimeout(fitSet,100))
 function remember(){try{localStorage.skyRW=JSON.stringify(RW);localStorage.skyPlane=A.n;localStorage.skyCam=cam}catch(e){}}
 function menu(){reset();remember();let best=0;try{best=+localStorage.sky||0}catch(e){}
-panel('<h1>LANA’S SKIES</h1><p>The art of flight · version 51<br>'+RW.name+', runway '+RW.n+', '+Math.round(RW.len)+' m<br>Best score: '+best+' / 900</p>',[['Choose plane',()=>hangar()],['Airports',()=>airports([])],['Just fly ▶',quickStart],['Full flight (scored)',walk],['Missions',missions],['Settings',()=>settings(menu)]]);
+panel('<h1>LANA’S SKIES</h1><p>The art of flight · version 52<br>'+RW.name+', runway '+RW.n+', '+Math.round(RW.len)+' m<br>Best score: '+best+' / 900</p>',[['Choose plane',()=>hangar()],['Airports',()=>airports([])],['Just fly ▶',quickStart],['Full flight (scored)',walk],['Missions',missions],['Settings',()=>settings(menu)]]);
 const d=$('panel').lastChild;d.insertAdjacentHTML('beforebegin','<p id="wxline"></p>');liveLine();
 $('panel').insertAdjacentHTML('beforeend','<small>Map: <a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://openmaptiles.org" target="_blank">OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>. Weather: <a href="https://api.met.no" target="_blank">MET Norway</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>, simplified. Airports: OurAirports. Place names: Wikidata. Elevation: AWS Terrain Tiles (Mapzen).</small>');
 d.insertAdjacentHTML('beforebegin','<p><b>'+A.l+'</b><br>'+A.d+'</p>')}
@@ -1034,7 +1035,7 @@ if(wasAir&&!s.air&&live){au.hit(1500,.35,.9);au.hit(120,.5,1.5)}wasAir=!!s.air}
 function btn(t,fn){const b=document.createElement('button');b.textContent=t;b.onclick=()=>fn(b);$('top').append(b);return b}
 const bb=btn('Brake on',()=>brake=!brake);
 const flying=()=>['taxi','takeoff','circuit','final','roll'].includes(s.mode);
-function pause(){if(!flying()||!$('panel').hidden)return;keys.x=keys.y=keys.r=0;panel('<h2>Paused</h2><p>Restarting ends this flight.</p>',[['Continue flying',()=>$('panel').hidden=true],['Settings',()=>settings(()=>{$('panel').hidden=true;pause()})],['Restart flight',menu]])}
+function pause(){if(!flying()||!$('panel').hidden)return;keys.x=keys.y=keys.r=0;panel('<h2>Paused</h2><p>Restarting ends this flight.</p>',[['Continue flying',()=>$('panel').hidden=true],['Settings',()=>settings(()=>{$('panel').hidden=true;pause()})],['Restart flight',menu]]);const p=$('panel'),c=document.createElement('div');c.className='card';c.append(...p.childNodes);p.append(c);p.classList.add('pz')}
 {const b=document.createElement('button');b.id='pz';b.textContent='❚❚';b.setAttribute('aria-label','Pause game');b.hidden=true;b.onclick=pause;document.body.insertBefore(b,$('panel'))}addEventListener('keydown',e=>{if(e.key=='p')pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 let GUIDE=true;try{GUIDE=localStorage.skyGuide!='0'}catch(e){}
 function side(t,fn,id){const b=btn(t,fn);if(id)b.id=id;$('side').append(b)}
