@@ -581,7 +581,7 @@ secs.forEach((x,i)=>{const p=x.querySelector('p'),b=document.createElement('butt
 addEventListener('resize',()=>setTimeout(fitSet,100))
 function remember(){try{localStorage.skyRW=JSON.stringify(RW);localStorage.skyPlane=A.n;localStorage.skyCam=cam}catch(e){}}
 function menu(){reset();remember();let best=0;try{best=+localStorage.sky||0}catch(e){}
-panel('<h1>LANA’S SKIES</h1><p>The art of flight · version 59<br>'+RW.name+', runway '+RW.n+', '+Math.round(RW.len)+' m<br>Best score: '+best+' / 900</p>',[['Choose plane',()=>hangar()],['Airports',()=>airports([])],['Just fly ▶',quickStart],['Full flight (scored)',walk],['Missions',missions],['Settings',()=>settings(menu)]]);
+panel('<h1>LANA’S SKIES</h1><p>The art of flight · version 60<br>'+RW.name+', runway '+RW.n+', '+Math.round(RW.len)+' m<br>Best score: '+best+' / 900</p>',[['Choose plane',()=>hangar()],['Airports',()=>airports([])],['Just fly ▶',quickStart],['Full flight (scored)',walk],['Missions',missions],['Settings',()=>settings(menu)]]);
 const d=$('panel').lastChild;d.insertAdjacentHTML('beforebegin','<p id="wxline"></p>');liveLine();
 $('panel').insertAdjacentHTML('beforeend','<small>Map: <a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://openmaptiles.org" target="_blank">OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>. Weather: <a href="https://api.met.no" target="_blank">MET Norway</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>, simplified. Airports: OurAirports. Place names: Wikidata. Elevation: AWS Terrain Tiles (Mapzen).</small>');
 d.insertAdjacentHTML('beforebegin','<p><b>'+A.l+'</b><br>'+A.d+'</p>')}
@@ -611,13 +611,13 @@ const TYPES={ Airbus:'A220-300,135,65,207|A320neo,140,73,240|A321neo,148,89,290|
 Boeing:'737 MAX 8,145,75,250|747-8,160,390,1180|757-200,140,100,370|767-300,148,160,540|777-300ER,160,310,1020|787-9,152,220,640',
 'CRJ (MHI RJ)':'CRJ200,135,21,82|CRJ700,135,31,123|CRJ900,140,35,128|CRJ1000,143,39,128',
 Embraer:'ERJ 145,128,19,66|E175,132,35,126|E190-E2,135,52,203|E195-E2,140,56,206',
-'De Havilland Canada':'Dash 8-100,95,15,45|Dash 8-400,118,27,100',Sukhoi:'Superjet 100,138,45,156',COMAC:'C909 (ARJ21),138,40,150|C919,145,72,260'};
+'De Havilland Canada':'Dash 8-100,95,15,45|Dash 8-400,118,27,100',Sukhoi:'Superjet 100,138,45,156',COMAC:'C909 (ARJ21),138,40,150|C919,145,72,260',Antonov:'An-124,150,350,920|An-225,155,600,1380'};
 const MAKERS={'Lana’s Skies trainers':[0,1,2]};
 for(const[mk,list]of Object.entries(TYPES))MAKERS[mk]=list.split('|').map(r=>{const[n,vr,t,kn]=r.split(','),m=t*1000,v=vr/1.944,dash=mk[0]=='D';
 return PL.push({n,m,T:kn*1000,vr:+vr,vm:v*4,S:2*m*9.81/(1.225*v*v*1.05),f:mk=='Boeing'?[0,5,15,30]:[0,10,20,35],cl:[0,.2,.33,.45],cd:[0,.015,.04,.07],fast:M.round(vr*1.1),col:{A:0x1667c7,B:0x14345c,C:0x7a2e8e,E:0x0f7c8c,D:0xd62839,S:0xc4571b}[mk[0]]||0x138a5b,
-hz:dash?70:230,low:!dash,quad:1,twin:1,gear:1,jet:!dash,dash,four:n[0]=='7'&&n[1]=='4'||n.startsWith('A380'),stick:mk=='Airbus'||mk=='Sukhoi'||n=='C919',
+hz:dash?70:230,low:!dash,quad:1,twin:1,gear:1,jet:!dash,dash,four:n[0]=='7'&&n[1]=='4'||n.startsWith('A380')||n.startsWith('An-'),stick:mk=='Airbus'||mk=='Sukhoi'||n=='C919',
 sc:m>150000?2.8:m>50000?2.1:1.6,d:mk+(dash?' turboprop':' jet')+'. Lift off near '+vr+' knots. Figures are approximate.'})-1});
-for(const[mk,list]of Object.entries(MAKERS)){if(mk in TYPES){list.forEach(i=>{const a=PL[i],t=a.dash?'Turboprop':a.m>150000?'Widebody jet':a.m>50000?'Airliner':'Regional jet';a.l='Compact Twinjet 130|City Twinjet 180|Long Twinjet 220|Wide Twinjet 300|Carbon Widebody 350|Double-Deck Giant 550|Classic Twinjet 170|Hump-Deck Quad 400|Slender Twinjet 200|Mid Widebody 250|Big Twin 370|Composite Widebody 290|Rear-Jet 50|Rear-Jet 70|Rear-Jet 90|Rear-Jet 100|Slim Rear-Jet 50|Regional Jet 76|Regional Jet 100|Regional Jet 130|Turboprop 37|Turboprop 78|Northern Regional 98|T-Tail Regional 80|New Twinjet 168'.split('|')[i-3];a.d=t+'. Lift off near '+a.vr+' knots. Figures are approximate.'})}}
+for(const[mk,list]of Object.entries(MAKERS)){if(mk in TYPES){list.forEach(i=>{const a=PL[i],t=a.dash?'Turboprop':a.m>150000?'Widebody jet':a.m>50000?'Airliner':'Regional jet';a.l='Compact Twinjet 130|City Twinjet 180|Long Twinjet 220|Wide Twinjet 300|Carbon Widebody 350|Double-Deck Giant 550|Classic Twinjet 170|Hump-Deck Quad 400|Slender Twinjet 200|Mid Widebody 250|Big Twin 370|Composite Widebody 290|Rear-Jet 50|Rear-Jet 70|Rear-Jet 90|Rear-Jet 100|Slim Rear-Jet 50|Regional Jet 76|Regional Jet 100|Regional Jet 130|Turboprop 37|Turboprop 78|Northern Regional 98|T-Tail Regional 80|New Twinjet 168|Heavy Lifter 124|Six-Engine Giant 225'.split('|')[i-3];a.d=t+'. Lift off near '+a.vr+' knots. Figures are approximate.'})}}
 const ALL=Object.values(MAKERS).flat();for(const k in MAKERS)delete MAKERS[k];for(const i of ALL){const a=PL[i];a.l=a.l||a.n;const g=i<3?'Lana’s Skies trainers':a.dash?'Turboprops':a.m>150000?'Widebody jets':a.m>50000?'Airliners':'Regional jets';(MAKERS[g]=MAKERS[g]||[]).push(i)}
 const bus=['0','1','2','3','F'],e2=['0','1','2','3','4','5','F'],crj=[0,1,8,20,30,45],b75=[0,1,5,15,20,25,30];
 const DET={'LS-3 Twin':[0,15,30],'A220-300':['0','1','2','3','4','5'],'737 MAX 8':[0,1,2,5,10,15,25,30,40],'747-8':[0,1,5,10,20,25,30],'757-200':b75,'767-300':b75,'777-300ER':b75,'787-9':[0,1,5,10,15,17,18,20,25,30],
@@ -630,7 +630,7 @@ const pods=[-3.7,-2,2,3.7].map(x=>{const g=new THREE.Group();g.position.set(x,.8
 for(let z=-1.6;z<2;z+=.3)for(const x of[-.7,.7])box(.04,.14,.14,0x123a5a,x,1.82,z,jn,200);
 const stickSVG='<rect x="-34" y="35" width="68" height="34" rx="8" fill="#555c66"/><path d="M-9 45L-16-30Q-18-58 6-58Q26-54 18-30L11 45Z" fill="#1b1d22" stroke="#59606b" stroke-width="3"/><circle cx="8" cy="-42" r="7" fill="#d62839"/>',yokeSVG=$('yoke').firstElementChild.innerHTML;
 // per model: length, span, fuselage width (m), wingtip, engine radius
-const DIM={'A220-300':'38.7,35.1,3.5,s,1.1','A320neo':'37.6,35.8,4,s,1.15','A321neo':'44.5,35.8,4,s,1.15','A330-900':'63.7,64,5.6,c,1.7','A350-900':'66.8,64.8,6,c,1.75','A380-800':'72.7,79.8,7,f,1.7',
+const DIM={'An-124':'69.1,73.3,7.2,n,1.6','An-225':'84,88.4,7.4,n,1.6','A220-300':'38.7,35.1,3.5,s,1.1','A320neo':'37.6,35.8,4,s,1.15','A321neo':'44.5,35.8,4,s,1.15','A330-900':'63.7,64,5.6,c,1.7','A350-900':'66.8,64.8,6,c,1.75','A380-800':'72.7,79.8,7,f,1.7',
 '737 MAX 8':'39.5,35.9,3.8,x,1.1','747-8':'76.3,68.4,6.5,r,1.5','757-200':'47.3,38,3.8,n,1.2','767-300':'54.9,47.6,5,n,1.45','777-300ER':'73.9,64.8,6.2,r,2','787-9':'62.8,60.1,5.8,c,1.6',
 'CRJ200':'26.8,21.2,2.7,s,.75','CRJ700':'32.3,23.2,2.7,s,.8','CRJ900':'36.2,24.9,2.7,s,.85','CRJ1000':'39.1,26.2,2.7,s,.85','ERJ 145':'29.9,20,2.3,n,.7','E175':'31.7,28.7,3,s,.95','E190-E2':'36.2,33.7,3,r,1.15','E195-E2':'41.5,35.1,3,r,1.15',
 'Dash 8-100':'22.3,25.9,2.7,n,.6','Dash 8-400':'32.8,28.4,2.7,n,.7','Superjet 100':'29.9,27.8,3.4,s,.95','C909 (ARJ21)':'33.5,27.3,3.1,s,.85','C919':'38.9,35.8,4,s,1.15'};
@@ -689,8 +689,8 @@ const tipY=flex.k*(gShown-.2)+flex.k*bump*2;if(flex.v!=null&&M.abs(tipY-flex.v)<
 for(const q of flex.parts){if(q.wing){const pos=q.o.geometry.attributes.position,b=q.o.userData.base;for(let i=0;i<pos.count;i++){const f=M.min(1,M.abs(b[i*3])/flex.s);pos.setY(i,b[i*3+1]+tipY*f*f)}pos.needsUpdate=true;q.o.geometry.computeVertexNormals()}
 else{q.o.position.y=q.y+tipY*q.f*q.f;q.o.rotation.z=q.r+q.d*M.atan(2*tipY*q.f/flex.s)*(q.f<.97?1:0)}}
 gBox.textContent='Wing load '+gShown.toFixed(1)+' g';gBox.classList.toggle('hard',gShown>1.8||gShown<.3)}
-function skin(){const[a,b,c,tip,er]=DIM[A.n].split(','),L=+a,B=+b,R=c/2,E=+er,s=B/2,dash=A.dash,rear=/CRJ|ERJ|C909/.test(A.base||A.n),tt=rear||dash,dd=A.n=='A380-800';
-const gh=rear||dash?1.4:M.max(1.8,E*1.7),cy=gh+R,wy=dash?cy+R*.9:cy-R*.55,z0=(rear?.02:-.14)*L,cr=B*(dash?.11:.17),ct=B*(dash?.07:.045),sw=B*(dash?.02:.27),W=0xf8fafc,G=0xc3cad3,DK=0x101820;
+function skin(){const[a,b,c,tip,er]=DIM[A.n].split(','),L=+a,B=+b,R=c/2,E=+er,s=B/2,dash=A.dash,rear=/CRJ|ERJ|C909/.test(A.base||A.n),tt=rear||dash,dd=A.n=='A380-800',hi=/^An-/.test(A.n),six=A.n=='An-225',dh=hi?-.035:.09;
+const gh=rear||dash?1.4:M.max(1.8,E*1.7),cy=gh+R,wy=dash?cy+R*.9:hi?cy+R*.85:cy-R*.55,z0=(rear?.02:-.14)*L,cr=B*(dash?.11:.17),ct=B*(dash?.07:.045),sw=B*(dash?.02:.27),W=0xf8fafc,G=0xc3cad3,DK=0x101820;
 free(jn);jn.clear();jn.scale.setScalar(.6);A.sc=L*.6/9;body.children.forEach(o=>o.visible=o===jn);
 const ext=(pts,t,col,p)=>{const q=new THREE.Shape();pts.forEach((v,i)=>i?q.lineTo(...v):q.moveTo(...v));return mesh(new THREE.ExtrudeGeometry(q,{depth:t,bevelEnabled:true,bevelSize:.09,bevelThickness:.11,bevelSegments:6}),col,0,0,0,p,70)};
 const grp=(p,x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g};
@@ -701,35 +701,36 @@ const fg=new THREE.LatheGeometry(pf.map(v=>new THREE.Vector2(...v)),72),pos=fg.a
 for(let i=0;i<uv.count;i++){const u=uv.getX(i),v=uv.getY(i);uv.setXY(i,v,u)}fg.computeVertexNormals();
 const fu=mesh(fg,W,0,cy,0,jn,90);fu.material.side=THREE.DoubleSide;fu.rotation.x=M.PI/2;if(dd)fu.scale.z=1.2;
 if(liveryTex)liveryTex.dispose();liveryTex=fu.material.map=livery(L,R,dd,A.col);
-const bf=ball(1,G,0,cy-R*.6,z0+cr*.45,jn,90);bf.scale.set(R*1.01,R*.48,cr*.8);
+const bf=ball(1,G,0,hi?cy+R*.68:cy-R*.6,z0+cr*.45,jn,90);bf.scale.set(R*1.01,R*.48,cr*.8);
 if(A.n=='747-8'){const u=ball(1,W,0,cy+R*.55,-L*.24,jn,110);u.scale.set(R*.72,R*.8,L*.19)}
 // wings, winglets, ailerons, flaps
 const sf=[],slope=(sw+ct-cr)/(s*.65);wings.length=0;
-for(const d of[-1,1]){const w=grp(jn,0,wy,0);wings.push(w);w.rotation.z=d*(dash?0:.09);
+for(const d of[-1,1]){const w=grp(jn,0,wy,0);wings.push(w);w.rotation.z=d*(dash?0:dh);
 const wm=wingLoft(d,s,z0,sw,ct,cr,tip=='r'?B:0,G);w.add(wm);
 const t=(y,z,len,hh,lean)=>{const m=box(.14,hh,len,A.col,d*(s+lean*M.abs(hh)/2),y,z,w,90);m.rotation.z=-d*M.atan(lean);return m},tz=z0+sw+ct*.6;
 if(tip=='s')t(B*.03,tz,ct*.8,B*.06,.25);if(tip=='f'){t(.7,tz,ct,1.4,0);t(-.6,tz,ct*.7,1.1,0)}if(tip=='x'){t(B*.035,tz,ct*.8,B*.07,.35);t(-B*.018,tz+.4,ct*.6,B*.035,.5)}
 if(tip=='c')for(let i=0;i<5;i++){const m=box(B*.022,.14,ct*(1-i*.15),i>1?A.col:G,d*(s+i*B*.017),i*i*B*.0028,z0+sw+ct/2+i*ct*.22,w,90);m.rotation.z=d*i*.2}
 sf[d<0?0:1]=flap(w,d*s*.22,-.2,z0+cr,s*.24,cr*.2,0,W);sf[d<0?2:3]=flap(w,d*s*.72,-.2,z0+cr+slope*s*.37,s*.34,ct*.45,-d*M.atan(slope),W)}
-if(!dash)for(const d of[-1,1])for(const f of[.2,.45,.68]){const o=ball(1,G,d*s*f,wy+s*f*.09-.45,z0+cr+slope*s*M.max(0,f-.35)-.3,jn,90);o.scale.set(.18,.24,cr*.2)}
+if(!dash)for(const d of[-1,1])for(const f of[.2,.45,.68]){const o=ball(1,G,d*s*f,wy+s*f*dh-.45,z0+cr+slope*s*M.max(0,f-.35)-.3,jn,90);o.scale.set(.18,.24,cr*.2)}
 for(const d of[-1,1]){const t=ball(.16,d<0?0xff2222:0x22ff66,d*s,0,z0+sw+.15,wings[d<0?0:1]);t.material.emissive.set(d<0?0xaa0000:0x00aa33)}
 flex={s,k:s*.06*M.max(.4,M.min(1,L/70)),v:null,parts:wings.flatMap(w=>w.children.map(o=>({o,y:o.position.y,r:o.rotation.z,d:M.sign(o.position.x)||1,f:M.min(1,M.abs(o.position.x)/s),wing:!!o.userData.base})))};
 // fin, tailplane, rudder, elevator
-const fh=L*(dash?.19:.17),fy=cy+R*.7,fz=.5*L-L*.19,fin=ext([[fz-L*.04,0],[fz+L*.12,0],[fz+L*.19,fh],[fz+L*.125,fh]],.3,A.col,jn);fin.rotation.y=-M.PI/2;fin.position.set(.15,fy,0);
-const sy=tt?fy+fh:cy+R*.25,sz=tt?fz+L*.1:.5*L-L*.14,hs=B*.18,sc=L*.085;
+const fh=L*(dash?.19:.17),fy=cy+R*.7,fz=.5*L-L*.19,fin=ext([[fz-L*.04,0],[fz+L*.12,0],[fz+L*.19,fh],[fz+L*.125,fh]],.3,A.col,jn);fin.rotation.y=-M.PI/2;fin.position.set(.15,fy,0);fin.visible=!six;
+const sy=tt?fy+fh:six?cy+R*.7:cy+R*.25,sz=tt?fz+L*.1:.5*L-L*.14,hs=B*.18,sc=L*.085;
 for(const d of[-1,1]){const m=ext([[0,sz],[d*hs,sz+sc],[d*hs,sz+sc*1.45],[0,sz+sc*1.1]],.22,G,jn);m.rotation.x=M.PI/2;m.position.y=sy}
 sf[4]=flap(jn,0,sy-.1,sz+sc*1.2,hs*1.3,sc*.3,0,W);
-const ro=grp(jn,0,fy+fh*.5,fz+L*.155),rg=grp(ro,0,0,0);ro.rotation.x=M.atan(L*.07/fh);box(.34,fh*.85,L*.03,W,0,0,L*.012,rg);sf[5]=rg;surf.splice(0,6,...sf);
+const ro=grp(jn,0,fy+fh*.5,fz+L*.155),rg=grp(ro,0,0,0);ro.rotation.x=M.atan(L*.07/fh);box(.34,fh*.85,L*.03,W,0,0,L*.012,rg);sf[5]=rg;ro.visible=!six;
+if(six)for(const d of[-1,1]){const e=ext([[sz,0],[sz+sc*1.8,0],[sz+sc*1.9,fh*.75],[sz+sc*.9,fh*.75]],.3,A.col,jn);e.rotation.y=-M.PI/2;e.position.set(d*hs+.15,sy-fh*.25,0)}surf.splice(0,6,...sf);
 // engines
 props.splice(0,9);const pod=(x,y,z)=>{const g=grp(jn,x,y,z),n=mesh(new THREE.LatheGeometry((dash?[[0,-1.5],[.8,-1.45],[1,-.8],[.95,.5],[.7,1.5],[0,1.55]]:[[.9,-1.5],[1,-1.25],[1.04,-.6],[1,.4],[.8,1.5]]).map(v=>new THREE.Vector2(v[0]*E,v[1]*E)),48),dash?W:A.col,0,0,0,g,120);n.rotation.x=M.PI/2;n.material.side=THREE.DoubleSide;
 if(dash){ball(E*.4,DK,0,0,-E*1.6,g,90);const p=grp(g,0,0,-E*1.75);for(let i=0;i<(A.n=='Dash 8-400'?6:4);i++){const m=grp(p,0,0,0);m.rotation.z=i*6.283/(A.n=='Dash 8-400'?6:4);box(.22,2,.08,DK,0,1,0,m,90)}props.push(p);return}
 const lip=mesh(new THREE.TorusGeometry(E*.93,E*.09,12,32),0xe8edf2,0,0,-E*1.5,g,220),fan=mesh(new THREE.CircleGeometry(E*.9,28),DK,0,0,-E*1.45,g);fan.rotation.y=M.PI;fan.position.z=-E*1.05;const spin=grp(jn,x,y,z),hub=grp(spin,0,0,-E*1.15);for(let i=0;i<22;i++){const h=grp(hub,0,0,0);h.rotation.z=i*6.283/22;box(E*.13,E*.62,.04,0x8d96a3,0,E*.55,0,h,200).rotation.y=.55}merge(spin,true);if(A.n=='737 MAX 8')spin.scale.y=.9;props.push(spin);const sp=mesh(new THREE.ConeGeometry(E*.26,E*.5,28),0xc9ced6,0,0,-E*1.35,g,150);sp.rotation.x=-M.PI/2;const ex=cyl(E*.35,E*.55,E,0x555c66,0,0,E*1.8,g,100);ex.rotation.x=M.PI/2;if(A.n=='737 MAX 8')g.scale.y=.9;merge(g,true)};
 if(rear)for(const d of[-1,1]){const x=d*(R+E*1.15);pod(x,cy+R*.3,.24*L);box(E*1.2,.25,E*1.6,G,d*(R+E*.3),cy+R*.3,.24*L,jn)}
-else for(const d of[-1,1])for(const f of A.four?[.3,.57]:[dash?.3:.32]){const x=s*f,z=z0+sw*f,y=wy+(dash?-.25:x*.09-E*1.05);pod(d*x,y,z-(dash?0:E*.3));if(!dash)box(.22,E*.9,E*1.8,G,d*x,y+E*.9,z+E*.5,jn)}
+else for(const d of[-1,1])for(const f of six?[.23,.43,.63]:A.four?[.3,.57]:[dash?.3:.32]){const x=s*f,z=z0+sw*f,y=wy+(dash?-.25:x*dh-E*(hi?1.2:1.05));pod(d*x,y,z-(dash?0:E*.3));if(!dash)box(.22,E*.9,E*1.8,G,d*x,y+E*.9,z+E*.5,jn)}
 // landing gear
 const lg=[],leg=(x,z,n)=>{const g=grp(jn,x,0,z),r=M.min(.75,gh*.34),top=dash&&x?wy:wy<cy?wy:cy-R;box(.22,top-r,.22,G,0,(top+r)/2,0,g,120);for(let i=0;i<n;i++)for(const d of[-1,1]){const w=cyl(r,r,.4,0x15171a,d*.36,r,(i-(n-1)/2)*r*2.1,g);w.rotation.z=M.PI/2;const h=cyl(r*.45,r*.45,.44,0xc9ced6,d*.36,r,w.position.z,g,150);h.rotation.z=M.PI/2}const h=top-r;box(.14,h*.55,.14,0xdfe4ea,0,r+h*.27,0,g,180);const br=box(.09,h*.62,.09,G,0,r+h*.7,-h*.17,g,100);br.rotation.x=.55;box(1.1,.14,.14,0x555c66,0,r,0,g,100);
 const side=x?M.sign(x):1,door=grp(jn,x+side*r,top,z);box(r*2,.07,r*2.4*n,G,-side*r,0,0,door,80);door.visible=false;g.userData.top=top;g.userData.door=door;g.userData.side=side;lg.push(g)};
-const mz=z0+cr*.75;leg(0,-.36*L,1);const nm=/777|A350/.test(A.n)?3:L>50?2:1;for(const d of[-1,1]){leg(d*(dash?s*.3:R*1.35),mz,nm);if(A.four)leg(d*R*.6,mz+3,nm)}legs.splice(0,legs.length,...lg);merge(jn,false)}
+const mz=z0+cr*.75;leg(0,-.36*L,1);const nm=/777|A350/.test(A.n)?3:L>50?2:1;for(const d of[-1,1]){leg(d*(dash?s*.3:hi?R*.85:R*1.35),mz,nm);if(A.four)leg(d*R*.6,mz+3,nm)}legs.splice(0,legs.length,...lg);merge(jn,false)}
 const cab=new THREE.Group();P.add(cab);cab.visible=false;
 const scr=document.createElement('canvas');scr.width=1536;scr.height=680;const sc2=scr.getContext('2d');sc2.scale(2,2);const scrT=new THREE.CanvasTexture(scr);let stk,levers=[],frame=0;
 // ---- cockpits: nine designs, then one touch of its own for each plane ----
@@ -754,7 +755,7 @@ const DECK={'LS-1 Trainer':['single',{checklist:1}],'Bush Hopper':['single',{che
 'Regional Jet 100':['biz',{fw:.9,ped:[.3,.4],wood:0,glow:0,trim:'#7b8088',seat:'#34425a'}],'Regional Jet 130':['biz',{ovh:4,wood:0,glow:0,trim:'#8d9298',seat:'#2e4a5a'}],
 'Wide Twinjet 300':['abw',{}],'Carbon Widebody 350':['abw',{seamless:1,carbon:1,trim:'#474c55',scr:['pfd','nd','eng','nd','pfd']}],
 'Double-Deck Giant 550':['abw',{ovh:7,fw:1.26,eng:4,trim:'#7a7f88',extra:1}],'Stretch Widebody':['abw',{scr:['pfd','nd','nd','sys','nd','pfd'],trim:'#66707c'}],
-'Hump-Deck Quad 400':['bow',{eng:4,ovh:7,trim:'#8a7a62'}],'Mid Widebody 250':['bow',{bezel:1,knobs:1,trim:'#77705f',scr:['gauges','pfd','nd','eng','nd','pfd']}],
+'Hump-Deck Quad 400':['bow',{eng:4,ovh:7,trim:'#8a7a62'}],'Heavy Lifter 124':['bow',{eng:4,ovh:7,trim:'#6f7f86'}],'Six-Engine Giant 225':['bow',{eng:6,ovh:7,trim:'#6f7f86'}],'Mid Widebody 250':['bow',{bezel:1,knobs:1,trim:'#77705f',scr:['gauges','pfd','nd','eng','nd','pfd']}],
 'Big Twin 370':['bow',{fw:1.26,ped:[.56,.76]}],'Composite Widebody 290':['bow',{seamless:1,glow:0x1a2f70,trim:'#8b929b',scr:['pfd','nd','eng','nd','pfd']}],
 'Night Freighter':['bow',{night:1,cargo:1,glow:0x8a4a00,trim:'#23262c',panel:'#1b1d22'}],'Ocean Freighter':['bow',{cargo:1,trim:'#4d6468'}],'Giant Freighter':['bow',{eng:4,cargo:1,ovh:7,ribs:1,ped:[.56,.76],trim:'#6a5f4c'}],
 'Rear-Jet 50':['reg',{fw:.76,ped:[.26,.36],ovh:2}],'Rear-Jet 70':['reg',{fw:.86,trim:'#4a4f62'}],'Rear-Jet 90':['reg',{fw:.98,ovh:4,extra:1,trim:'#3d5560'}],
@@ -1140,17 +1141,21 @@ panel('<h2>Ready?</h2><p>The flight is paused at your checkpoint.</p>',[['Contin
 // realistic best rate of climb in m/s (ft/min / 197)
 const climbMax=()=>(A.dash?1600:A.jet?(A.m>150000?2200:A.m>50000?2500:3000):A.m>1800?1400:800)/197;
 function step(dt){if(!canAuto()){apOn=atOn=false}clock+=dt;jobTick(dt);const key=s.mode+s.wp;if(key!=stKey){stKey=key;stage=snap()}if(!hist.length||clock-last_>1){last_=clock;hist.push(snap());if(hist.length>7)hist.shift()}
-const thr=$('thr').value/100,p=s.pos,v=s.v,gust=fxsel?0:[.08,.2,.35][wx],W=WIND.clone().multiplyScalar(1+gust*M.sin(clock*.9)*M.sin(clock*2.3)),nose_=new V3(M.sin(s.psi),0,-M.cos(s.psi)),gs=v.length(),rel=s.air?v.clone().sub(W):nose_.clone().multiplyScalar(M.max(0,v.clone().sub(W).dot(nose_))),V=rel.length();s.ias=V*M.sqrt(M.exp(-RW.el/8500));const kt=s.ias*1.944;
+const thr=$('thr').value/100,p=s.pos,v=s.v,gust=fxsel?0:[.08,.2,.35][wx],W=WIND.clone().multiplyScalar(1+gust*M.sin(clock*.9)*M.sin(clock*2.3)),nose_=new V3(M.sin(s.psi),0,-M.cos(s.psi)),gs=v.length(),rel=s.air?v.clone().sub(W):nose_.clone().multiplyScalar(M.max(0,v.clone().sub(W).dot(nose_))),V=rel.length();s.ias=V*M.sqrt(M.exp(-(RW.el+p.y)/8500));const kt=s.ias*1.944;
 const gam=V>3?M.asin(rel.y/V):0,al=s.th-gam,cr=.28;
 if(apOn||atOn)autoFly(dt,gam,al,kt);else atKt=kt;
-let CL=.3+5*M.min(al,cr)+A.cl[flaps],CD=.032+.054*CL*CL+A.cd[flaps]+(A.gear&&gear?.025:0);
+s.eng=s.eng??thr;s.eng+=(thr-s.eng)*M.min(1,dt*(A.jet?.7:A.dash?1.5:3));
+if(mix>.3)s.burn=M.min(.15,(s.burn||0)+s.eng*dt*.15/1200);
+const span=DIM[A.n]?+DIM[A.n].split(',')[1]:11.2*(A.sc||1),hr=(16*(M.max(0,p.y)+1.5)/span)**2,ge=hr/(1+hr);
+let CL=(.3+5*M.min(al,cr)+A.cl[flaps])*(1+.06*(1-ge)),CD=.032+.054*CL*CL*ge+A.cd[flaps]+(A.gear&&gear?.025:0);
 if(al>cr){CL*=M.max(.5,1-(al-cr)*4);CD+=(al-cr)*1.5}
-const rho=M.exp(-RW.el/8500),q=.5*1.225*rho*V*V*A.S,L=q*CL,D=q*CD,_g=gLoad=L/(A.m*9.81),m=A.m,T0=(mix>.3?A.T*rho:0)*warnThrust()*thr*M.max(0,1-V/A.vm),cap=s.air?D+m*9.81*climbMax()*(warnThrust()<1?.35:1)/M.max(V,1):1/0,T=T0>cap?cap+(T0-cap)*M.max(0,1-p.y/80):T0;
+const rho=M.exp(-(RW.el+p.y)/8500),q=.5*1.225*rho*V*V*A.S,L=q*CL,D=q*CD,m=A.m*(1-(s.burn||0)),_g=gLoad=L/(m*9.81),T0=(mix>.3?A.T*rho:0)*warnThrust()*s.eng*M.max(0,1-V/A.vm),cap=s.air?D+m*9.81*climbMax()*(warnThrust()<1?.35:1)/M.max(V,1):1/0,T=T0>cap?cap+(T0-cap)*M.max(0,1-p.y/80):T0;
 const d=V>.1?rel.clone().divideScalar(V):new V3(M.sin(s.psi),0,-M.cos(s.psi));
 const right=d.clone().cross(new V3(0,1,0)).normalize(),up=right.clone().cross(d);
 if(s.air){
 s.th+=(-(-keys.y)*0+keys.y*.35+(gam+.11-s.th)*.8)*dt;s.th=M.max(-.5,M.min(.6,s.th));
-s.phi+=keys.x*.8*dt;if(!keys.x)s.phi*=1-.5*dt;s.phi=M.max(-.9,M.min(.9,s.phi));
+s.phi+=keys.x*.8*dt;
+if(al>.25&&p.y>4&&!apOn){s.drop=s.drop||(M.random()<.5?-1:1);s.phi+=(s.drop+rud())*M.min(1,(al-.25)*8)*.9*dt}else if(al<.2)s.drop=0;if(!keys.x)s.phi*=1-.5*dt;s.phi=M.max(-.9,M.min(.9,s.phi));
 const a=d.clone().multiplyScalar((T-D)/m).addScaledVector(up,L*M.cos(s.phi)/m).addScaledVector(right,L*M.sin(s.phi)/m);a.y-=9.81;v.addScaledVector(a,dt);v.applyAxisAngle(new V3(0,1,0),-rud()*.15*dt);
 if(!fxsel){const b=[.015,.05,.11][wx]*(m<5000?1.4:1)*M.min(1,p.y/15);s.phi+=b*(M.sin(clock*2.1)+M.sin(clock*3.7))*dt;s.th+=b*.4*M.sin(clock*2.9)*dt}
 s.psi=M.atan2(v.x-W.x,-(v.z-W.z));
@@ -1207,7 +1212,7 @@ function warnSay(c){let v=WARN[c][2];if(c=='ENGINE_FAILURE'||c=='ENGINE_FIRE')v=
 function warnSignals(dt,thr,kt,al,have){const p=s.pos,air=s.air,n=A.f.length-1,f=flaps/n,agl=p.y,sink=-s.v.y,gs=s.v.length();
 W_.air=air?W_.air+dt:0;W_.heat=M.max(0,M.min(200,W_.heat+dt*(thr>.95?1:-2)));W_.fuel=M.max(0,W_.fuel-dt*thr/12);
 W_.ice=M.max(0,M.min(60,W_.ice+dt*(air&&wx==2&&agl>150?1:-1)));W_.brake=!air&&brake&&gs>3?W_.brake+gs*dt:M.max(0,W_.brake-15*dt);
-const vs=M.sqrt(2*A.m*9.81/(1.225*A.S*(1.7+A.cl[flaps])))*1.944,vmo=A.vr*2.6,stall=air&&(al>.23||W_.air>3&&agl>8&&kt<vs*1.05),landing=air&&agl<150&&sink>.5&&W_.air>8;
+const vs=M.sqrt(2*A.m*(1-(s.burn||0))*9.81/(1.225*A.S*(1.7+A.cl[flaps])))*1.944,vmo=A.vr*2.6,stall=air&&(al>.23||W_.air>3&&agl>8&&kt<vs*1.05),landing=air&&agl<150&&sink>.5&&W_.air>8;
 let ahead=false;if(air&&agl<250&&s.mode!='final')ahead=inBuilding(p.x+s.v.x*4,p.y+s.v.y*4,p.z+s.v.z*4);
 return{STALL:stall,STALL_PROX:air&&!stall&&agl>15&&W_.air>5&&kt<vs*1.2,OVERSPEED:air&&kt>vmo,
 GEAR_UNSAFE:landing&&(!gear||gearK<1),GEAR_CONFIG:landing&&s.mode=='final'&&f<.5,
@@ -1373,8 +1378,9 @@ instTick(t,dt);fxTick(t,dt);weather(dt);crashFx(dt);const gs=M.atan2(s.pos.y,M.m
 // ---- alert and flight-stage animation, matched to each plane's warning profile ----
 const calm=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 const AL=c=>!!W_.on[c],blink=()=>calm||(performance.now()/420|0)%2==0;
+for(const l of['Heavy Lifter 124','Six-Engine Giant 225'])WPLANE[l]=WPLANE['Hump-Deck Quad 400'];
 const profile=()=>WPLANE[A.l]??0,has=c=>WPROF[profile()].split(' ').includes(c);
-const engines=()=>A.four?4:A.twin||A.jet?2:1;
+const engines=()=>A.n=='An-225'?6:A.four?4:A.twin||A.jet?2:1;
 const engDown=i=>i==0&&(AL('ENGINE_FAILURE')||AL('ENGINE_FIRE'));
 const CRED='#ff3b30',CAMB='#ffb020',CGRN='#3fe08a';
 // fixed-gear types never get a gear lever or gear warnings
@@ -1484,13 +1490,13 @@ ann.list.forEach((k,i)=>{const a=W_.on[k],steady=a&&(a.ack||!WARN[k][1]&&!/LOW_F
 annT.needsUpdate=true}
 const xl=new THREE.Group();P.add(xl);let beacon,strobes=[],landLamp,taxiLamp,spoil=[];
 function buildLights(){free(xl);xl.clear();strobes=[];let tip,ty,tz,top,nz,ny;
-const d=DIM[A.n];if(d){const[a,b,c]=d.split(','),L=+a,B=+b,R=c/2,er=+d.split(',')[4],rear=/CRJ|ERJ|C909/.test(A.base||A.n),gh=rear||A.dash?1.4:Math.max(1.8,er*1.7),cy=gh+R,wy=A.dash?cy+R*.9:cy-R*.55,k=.6;
-tip=B/2*k;ty=(wy+(A.dash?0:B/2*.09))*k;tz=((rear?.02:-.14)*L+B*(A.dash?.02:.27))*k;top=(cy+R*(d.startsWith('72')?1.5:1))*k;nz=-.46*L*k;ny=(cy-R*.6)*k}
+const d=DIM[A.n];if(d){const[a,b,c]=d.split(','),L=+a,B=+b,R=c/2,er=+d.split(',')[4],rear=/CRJ|ERJ|C909/.test(A.base||A.n),gh=rear||A.dash?1.4:Math.max(1.8,er*1.7),cy=gh+R,hi=/^An-/.test(A.n),wy=A.dash?cy+R*.9:hi?cy+R*.85:cy-R*.55,k=.6;
+tip=B/2*k;ty=(wy+(A.dash?0:B/2*(hi?-.035:.09)))*k;tz=((rear?.02:-.14)*L+B*(A.dash?.02:.27))*k;top=(cy+R*(d.startsWith('72')?1.5:1))*k;nz=-.46*L*k;ny=(cy-R*.6)*k}
 else{tip=5.55;ty=A.low?1.15:2.45;tz=-.9;top=A.low?2.6:2.62;nz=-2.6;ny=1.2}
 const lamp=(x,y,z,col,r)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),new THREE.MeshBasicMaterial({color:col,fog:false}));m.position.set(x,y,z);xl.add(m);return m},r=Math.max(.09,tip*.014);
 beacon=lamp(0,top+r,.3,0xff2020,r*1.3);for(const e of[-1,1])strobes.push(lamp(e*(tip+r),ty,tz,0xffffff,r*1.2));landLamp=lamp(0,ny,nz,0xfff6d8,r*1.6);taxiLamp=lamp(0,ny-r*3,nz,0xfff6d8,r)}
 // ground spoilers for jets
-function buildSpoilers(){spoil=[];if(!A.jet||!DIM[A.n])return;const[a,b,c,,er]=DIM[A.n].split(','),L=+a,B=+b,R=c/2,rear=/CRJ|ERJ|C909/.test(A.base||A.n),gh=rear?1.4:Math.max(1.8,er*1.7),wy=gh+R-R*.55,z0=(rear?.02:-.14)*L,cr=B*.17,h=B/2;
+function buildSpoilers(){spoil=[];if(!A.jet||!DIM[A.n])return;const[a,b,c,,er]=DIM[A.n].split(','),L=+a,B=+b,R=c/2,rear=/CRJ|ERJ|C909/.test(A.base||A.n),gh=rear?1.4:Math.max(1.8,er*1.7),wy=gh+R+R*(/^An-/.test(A.n)?.85:-.55),z0=(rear?.02:-.14)*L,cr=B*.17,h=B/2;
 for(const d of[-1,1]){const g=new THREE.Group();g.position.set(d*h*.3,wy+h*.3*.09+.22,z0+cr*.62);jn.add(g);box(h*.28,.08,cr*.18,0xaeb6c2,0,0,cr*.09,g);spoil.push(g)}}
 const _cabin=cabin;cabin=function(){_cabin();buildAnn();buildInst();if(cab.userData.gear)cab.userData.gear.arm.parent.visible=!!A.gear};
 const _skin=skin;skin=function(){_skin();buildSpoilers()};
