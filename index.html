@@ -324,6 +324,21 @@ g.setAttribute('color',new THREE.Float32BufferAttribute(cs,3));g.computeVertexNo
 function ridges(cols,sea){cols.forEach((col,l)=>{const R_=3600+l*1250,n=360,P=[];const top=i=>{const a=i/n*6.2832,x=M.cos(a)*R_,z=M.sin(a)*R_;return[x,sea(x,z)?(70+l*130)*(.25+noise(M.cos(a)*6+l*9,M.sin(a)*6)*1.4+noise(M.cos(a)*19,M.sin(a)*19+l*5)*.5+noise(M.cos(a)*55,M.sin(a)*55)*.14):-20,z]};
 for(let i=0;i<n;i++){const a=top(i),b=top(i+1);P.push(a[0],-20,a[2],b[0],-20,b[2],...b,a[0],-20,a[2],...b,...a)}
 const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();envg.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:col,side:THREE.DoubleSide})))})}
+// distant skyline from real elevation, 25 to 140 km out
+let skyline=null;
+async function horizon(job,la,lo,H,kx){const n=256,tiles=new Map(),N=360,R_=8600,P=[],C_=[];
+const load=(tx,ty)=>grab('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/8/'+((tx+n)%n)+'/'+ty+'.png').then(async q=>{if(!q.ok)throw 0;const im=await createImageBitmap(await q.blob(),{colorSpaceConversion:'none'}),c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);return g.getImageData(0,0,256,256).data}).catch(()=>null);
+const at=(x,w)=>{const a=(la+(-x*M.sin(H)+w*M.cos(H))/110540)/57.3,b=lo+(x*M.cos(H)+w*M.sin(H))/kx,X=(b+180)/360*n,Y=(1-M.log(M.tan(a)+1/M.cos(a))/M.PI)/2*n,tx=M.floor(X),ty=M.floor(Y),k=tx+'/'+ty;if(!tiles.has(k))tiles.set(k,load(tx,ty));return{t:tiles.get(k),o:(M.floor((Y-ty)*256)*256+M.floor((X-tx)*256))*4}};
+for(const[d0,d1,shade]of[[60000,140000,.84],[25000,60000,.66]]){const ring=[];
+for(let i=0;i<N;i++){const a=i/N*6.2832,dx=M.cos(a),dz=M.sin(a),pts=[];for(let d=d0;d<=d1;d+=1000)pts.push({d,...at(dx*d,-dz*d)});let top=0,high=0;
+for(const q of pts){const px=await q.t;if(!px)continue;const e=px[q.o]*256+px[q.o+1]-32768,ang=(e-RW.el-q.d*q.d/14650000)/q.d;if(ang>top){top=ang;high=e}}
+ring.push({x:dx*R_,z:dz*R_,y:top*R_*1.6,c:high>2300?1.3:shade})}
+if(job!==mapJob)return;
+for(let i=0;i<N;i++){const a=ring[i],b=ring[(i+1)%N];for(const[q,y,c]of[[a,-300,shade],[b,-300,shade],[b,b.y,b.c],[a,-300,shade],[b,b.y,b.c],[a,a.y,a.c]]){P.push(q.x,y,q.z);C_.push(c,c,c*1.04)}}}
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C_,3));
+const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,fog:false}));m.frustumCulled=false;
+m.onBeforeRender=(r,sc,cam)=>{m.position.copy(cam.position);m.updateMatrixWorld();m.material.color.copy(S.fog.color);m.material.colorWrite=m.material.depthWrite=S.fog.far>3000};
+skyline=m;S.add(m)}
 function mapTrees(found,cz){const areas=[];for(const l of found)l('landcover',(rings,q,type)=>{if(type!=3)return;const gap=q.class=='wood'?13:q.subclass=='park'?32:0;if(!gap)return;const pts=rings.flat(),xs=pts.map(a=>a[0]),zs=pts.map(a=>a[1]),x0=M.max(-3000,M.min(...xs)),x1=M.min(3000,M.max(...xs)),z0=M.max(cz-3000,M.min(...zs)),z1=M.min(cz+3000,M.max(...zs));if(x1>x0&&z1>z0)areas.push({rings,gap,x0,x1,z0,z1})});
 const inside=(x,z,rings)=>{let c=false;for(const r of rings)for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[i],[u,v]=r[j];if(b>z!=v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c};
 const max=HD&&!IOS?9000:2500,spots=[],total=areas.reduce((t,a)=>t+(a.x1-a.x0)*(a.z1-a.z0)/(a.gap*a.gap),0),keep=M.min(1,max/(total||1));
@@ -337,7 +352,7 @@ async function real(){const job=++mapJob;let lite=saver||autoSave&&weakNet();con
 const[la,lo]=RW.m||[RW.la,RW.lo],H=(RW.hh??RW.hdg)/57.3,kx=111320*Math.cos(la/57.3),L=RW.len,cz=450-L/2;
 const loc=(a,b)=>{const E=(b-lo)*kx,N=(a-la)*110540;return[E*Math.cos(H)-N*Math.sin(H),450-(E*Math.sin(H)+N*Math.cos(H))]};
 const before=envg.children.length;city(loc,base,la,lo);const fallback=envg.children.slice(before);
-note_('Loading map…');let hills=false;
+note_('Loading map…');let hills=false;horizon(job,la,lo,H,kx).catch(()=>{});
 try{const[{VectorTile},pm,info]=await Promise.all([import('https://cdn.jsdelivr.net/npm/@mapbox/vector-tile@1.3.1/+esm'),import('https://cdn.jsdelivr.net/npm/pbf@3.2.1/+esm'),fetch('https://tiles.openfreemap.org/planet').then(r=>r.json())]);
 const Pbf=pm.default,url=info.tiles[0],u=450-cz,cla=la+u*Math.cos(H)/110540,clo=lo+u*Math.sin(H)/kx;
 const tiles=async(z,r,fn)=>{const n=2**z,p=cla/57.3,cx=Math.floor((clo+180)/360*n),cy=Math.floor((1-Math.log(Math.tan(p)+1/Math.cos(p))/Math.PI)/2*n),all=[];let ok=0;
@@ -363,7 +378,7 @@ if(!hills&&!lite)try{const c=document.createElement('canvas');c.width=c.height=4
 const LANDMARKS='51.5007,-.1246 51.5055,-.0754 51.5081,-.0759 48.8584,2.2945 48.853,2.3499 48.8738,2.295 40.6892,-74.0445 38.8895,-77.0353 38.8899,-77.0091 38.8977,-77.0365 38.871,-77.056 45.4248,-75.6999 35.6586,139.7454 35.7101,139.8107 39.9163,116.3972 55.752,37.6175 52.5163,13.3777 52.5208,13.4094 40.418,-3.7143 41.8902,12.4922 41.9022,12.4539 29.9792,31.1342 30.046,31.2243 24.7113,46.6744 25.1972,55.2744 24.4128,54.475 35.6997,51.338 35.7448,51.3753 28.6129,77.2295 28.6143,77.1996 13.75,100.4913 3.158,101.7117 1.2834,103.8607 -6.1754,106.8272 14.5826,120.9787 37.5512,126.9882 -35.308,149.1245 -41.2784,174.7767 -15.7997,-47.8645 -34.6037,-58.3816 19.427,-99.1677 23.1353,-82.3599 -12.046,-77.0305 4.5981,-74.0758 59.3275,18.0543 38.6916,-9.216 37.9715,23.7267 39.925,32.837 9.03,38.74 -1.2884,36.8233 47.507,19.0457 50.895,4.3415 48.2085,16.3731'.split(' ').map(a=>a.split(',').map(Number));
 let marks=[];const nearLandmark=p=>marks.some(([x,z,r])=>Math.hypot(p.x-x,p.z-z)<r);
 function markReal(){if(RW.la==null)return;const[la,lo]=RW.m||[RW.la,RW.lo],H=(RW.hh??RW.hdg)/57.3,kx=111320*Math.cos(la/57.3);for(const[a,b]of LANDMARKS){const E=(b-lo)*kx,N=(a-la)*110540;marks.push([E*Math.cos(H)-N*Math.sin(H),450-(E*Math.sin(H)+N*Math.cos(H)),700])}}
-let gen=[];function theme(){terr=null;solids=[];peaks=[];marksBox=[];marks=[];markReal();free(envg);envg.clear();gen.forEach(o=>o.visible=RW.la==null);apr.forEach(o=>o.visible=RW.la==null);mapJob++;note_('');if(RW.la!=null){real();return}const la=RW.la,lo=RW.lo,el=RW.el;let seed=7;for(const ch of RW.name)seed=(seed*31+ch.charCodeAt(0))%2147483647;
+let gen=[];function theme(){if(skyline){S.remove(skyline);free(skyline);skyline.geometry.dispose();skyline=null}terr=null;solids=[];peaks=[];marksBox=[];marks=[];markReal();free(envg);envg.clear();gen.forEach(o=>o.visible=RW.la==null);apr.forEach(o=>o.visible=RW.la==null);mapJob++;note_('');if(RW.la!=null){real();return}const la=RW.la,lo=RW.lo,el=RW.el;let seed=7;for(const ch of RW.name)seed=(seed*31+ch.charCodeAt(0))%2147483647;
 const q=()=>(seed=(seed*48271)%2147483647)/2147483647,rg=(a,b)=>a+q()*(b-a),inb=l=>la!=null&&l.some(([a,b,c,d])=>la>=a&&la<=b&&lo>=c&&lo<=d);
 const kind=la==null?'mild':Math.abs(la)>62||el>3800?'snow':inb([[15,32,-16,34],[14,33,34,60],[-31,-19,118,143],[30,39,-118,-104],[37,47,52,110],[-28,-15,-76,-68],[-29,-18,12,22]])?'desert':Math.abs(la)<23.5?'tropic':'mild';
 const hills=el>900||inb([[26,36,72,100],[44,48,5,14],[35,55,-120,-105],[32,33.2,-17.5,-16],[45,48,-1,4]])&&el>250||el>400&&inb([[-45,10,-80,-66]]);
@@ -535,7 +550,7 @@ function fitSet(){}
 addEventListener('resize',()=>setTimeout(fitSet,100))
 function remember(){try{localStorage.skyRW=JSON.stringify(RW);localStorage.skyPlane=A.n;localStorage.skyCam=cam}catch(e){}}
 function menu(){reset();remember();let best=0;try{best=+localStorage.sky||0}catch(e){}
-panel('<h1>LANA’S SKIES</h1><p>The art of flight · version 46<br>'+RW.name+', runway '+RW.n+', '+Math.round(RW.len)+' m<br>Best score: '+best+' / 900</p>',[['Choose plane',()=>hangar()],['Airports',()=>airports([])],['Just fly ▶',quickStart],['Full flight (scored)',walk],['Missions',missions],['Settings',()=>settings(menu)]]);
+panel('<h1>LANA’S SKIES</h1><p>The art of flight · version 47<br>'+RW.name+', runway '+RW.n+', '+Math.round(RW.len)+' m<br>Best score: '+best+' / 900</p>',[['Choose plane',()=>hangar()],['Airports',()=>airports([])],['Just fly ▶',quickStart],['Full flight (scored)',walk],['Missions',missions],['Settings',()=>settings(menu)]]);
 const d=$('panel').lastChild;d.insertAdjacentHTML('beforebegin','<p id="wxline"></p>');liveLine();
 $('panel').insertAdjacentHTML('beforeend','<small>Map: <a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://openmaptiles.org" target="_blank">OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>. Weather: <a href="https://api.met.no" target="_blank">MET Norway</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>, simplified. Airports: OurAirports. Place names: Wikidata. Elevation: AWS Terrain Tiles (Mapzen).</small>');
 d.insertAdjacentHTML('beforebegin','<p><b>'+A.l+'</b><br>'+A.d+'</p>')}
