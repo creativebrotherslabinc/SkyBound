@@ -1607,12 +1607,16 @@ document.head.insertAdjacentHTML('beforeend',`<style>body.vtol #pwr,body.vtol #m
 .vs .base{position:absolute;left:8px;top:20px;width:116px;height:136px;border-radius:30px;background:#0a0c0fcc;border:2px solid #ffffff88}.vs .grip{position:absolute;left:45px;top:58px;width:42px;height:60px;border-radius:20px 20px 12px 12px;background:linear-gradient(90deg,#15171b,#4a515c,#15171b);border:2px solid #9aa3ad;pointer-events:none}.vs .grip:after{content:'';position:absolute;left:12px;top:7px;width:14px;height:14px;border-radius:50%;background:#f28c28}.vs span{position:absolute;left:0;right:0;pointer-events:none}.vs .t{top:2px}.vs .b{bottom:0}</style>`);
 $('ctl').insertAdjacentHTML('beforeend','<div class="vs" id="vsl"><span class="t">▲ CLIMB</span><div class="base"></div><div class="grip"></div><span class="b">▼ DESCEND</span></div><div class="vs" id="vsr"><span class="t">▲ FASTER</span><div class="base"></div><div class="grip"></div><span class="b">▼ SLOWER · ◀▶ TURN</span></div>');
 const stickL={x:0,y:0};
-drag('vsl',(x,y)=>{stickL.x=clamp((x-66)/45,-1,1);stickL.y=clamp((y-88)/55,-1,1);if(apOn)apOff()},()=>stickL.x=stickL.y=0);
-drag('vsr',(x,y)=>{keys.x=clamp((x-66)/45,-1,1);keys.y=clamp((y-88)/55,-1,1);if(apOn)apOff()},()=>keys.x=keys.y=0);
+const mid=id=>{const b=$(id).querySelector('.base');return b.offsetTop+b.offsetHeight/2};
+drag('vsl',(x,y)=>{stickL.x=clamp((x-66)/45,-1,1);stickL.y=clamp((y-mid('vsl'))/55,-1,1);if(apOn)apOff()},()=>stickL.x=stickL.y=0);
+drag('vsr',(x,y)=>{keys.x=clamp((x-66)/45,-1,1);keys.y=clamp((y-mid('vsr'))/55,-1,1);if(apOn)apOff()},()=>keys.x=keys.y=0);
 for(const t of['keydown','keyup'])addEventListener(t,e=>{if(!V())return;const d=t=='keydown'?1:0;if(e.key=='w')stickL.y=-d;if(e.key=='s')stickL.y=d});
 function vui(on){bb.hidden=gb.hidden=on}
-const _ui=ui;ui=()=>{if(!V())return _ui();vui(true);for(const[id,x,y]of[['vsl',stickL.x,stickL.y],['vsr',keys.x,keys.y]])$(id).querySelector('.grip').style.transform=`translate(${x*26}px,${y*30}px)`};
-const _auto=autoUI;autoUI=()=>{_auto();if(V()){apB.hidden=false;atB.hidden=true}};
+const restSticks=()=>{if(!V())return;stickL.x=stickL.y=keys.x=keys.y=0};
+for(const id of['vsl','vsr'])$(id).addEventListener('lostpointercapture',()=>{if(id=='vsl')stickL.x=stickL.y=0;else keys.x=keys.y=0});
+addEventListener('pagehide',restSticks);addEventListener('blur',restSticks);document.addEventListener('visibilitychange',restSticks);
+const _ui=ui;ui=()=>{if(!V())return _ui();vui(true);const ab=document.querySelector('#vbtn button');if(ab){const t='Autopilot '+(apOn?'on':'off');if(ab.textContent!=t)ab.textContent=t;ab.classList.toggle('on',apOn)}for(const[id,x,y]of[['vsl',stickL.x,stickL.y],['vsr',keys.x,keys.y]])$(id).querySelector('.grip').style.transform=`translate(${x*26}px,${y*30}px)`};
+const _auto=autoUI;autoUI=()=>{_auto();if(V()){apB.hidden=true;atB.hidden=true}};
 // ---- flight ----
 const newState=()=>Object.assign(s,{u:0,uc:0,lat:0,vy:0,tilt:0,kwh:(A.kwh||160),temp:30,kw:0,flown:0,mfail:false,tfail:false,left:false,emerg:''});
 // a real reason to put down wherever it is safe
@@ -1638,8 +1642,8 @@ const distPad=()=>{const[x,z]=pad();return M.hypot(s.pos.x-x,s.pos.z-z)};
 function fly(dt){let climb=-stickL.y,speed=-keys.y,turn=keys.x,slide=stickL.x;const p=s.pos;
  if(apOn){const last=s.mode=='final'||s.wp>=WP.length;const[px,pz]=pad(),w=last?[px,18,pz]:WP[s.wp],d=M.hypot(w[0]-p.x,w[2]-p.z);
   let e=M.atan2(w[0]-p.x,-(w[2]-p.z))-s.psi;e=M.atan2(M.sin(e),M.cos(e));turn=clamp(e*1.6,-1,1);
-  const want=last?(M.abs(e)>.35&&d<200?0:clamp(d*.08,0,25)):M.abs(e)>.6?18:clamp(d*.06,18,35);s.uc=last&&d<6?0:want;speed=0;slide=0;climb=clamp((w[1]-p.y)/8,-.35,1);
-  if(last&&d<9&&s.u<3){apOff();s.uc=0;lastSay='';say('Over the helipad. Hold the left stick down gently to land.')}}
+  const want=last?(M.abs(e)>.35&&d<200?0:clamp(d*.08,0,25)):M.abs(e)>.6?18:clamp(d*.06,18,35);s.uc=last&&d<6?0:want;speed=0;slide=0;climb=clamp((w[1]-p.y)/8,-.7,1);
+  if(last&&d<9&&s.u<3&&p.y<25){apOff();s.uc=0;lastSay='';say('Over the helipad. Hold the left stick down gently to land.')}}
  s.uc=clamp(s.uc+speed*9*dt,speed<0&&s.u<6?-4:0,s.tfail?UWING*.6:UMAX);if(!s.air){s.uc=0;s.u=0}
  if(s.air&&!apOn&&M.abs(speed)<.05&&M.abs(s.uc)<2.5)s.uc=0;
  const tilt=clamp(s.u/UWING,0,1);s.liftT=tilt;if(!s.tfail)s.tilt=tilt;
@@ -1686,7 +1690,7 @@ const _guide=guide;guide=function(t){if(!V())return _guide(t);const[x,z]=pad(),p
  dots.count=n;dots.instanceMatrix.needsUpdate=true};
 // ---- animation and sound ----
 const _gearA=animGear;animGear=()=>{if(!V())_gearA()};
-let spin=0;const _spin=spinEngines;spinEngines=function(dt){padSync();if(!V())return _spin(dt);const on=flying()&&(s.air||-stickL.y>.05),paused=!$('panel').hidden;spin=s.mode=='menu'?0:paused?spin:spin+((on?1:0)-spin)*M.min(1,dt*1.5);const tilt=s.mode=='menu'?0:s.tilt||0;
+let spin=0;const _spin=spinEngines;spinEngines=function(dt){padSync();if(!V())return _spin(dt);const on=flying()&&(s.air||-stickL.y>.05),paused=!$('panel').hidden;if(paused){restSticks();for(const id of[...held.keys()])letGo(id)}spin=s.mode=='menu'?0:paused?spin:spin+((on?1:0)-spin)*M.min(1,dt*1.5);const tilt=s.mode=='menu'?0:s.tilt||0;
  for(const g of tilts)g.rotation.x=-tilt*M.PI/2;rotors.forEach((r,i)=>{if(!paused)r.rotation.y+=dt*spin*30*(i<6?1:1-(s.liftT||0))*(s.mfail&&i==2?.05:1);if(i>=6&&(s.liftT||0)>.95)r.rotation.y=M.PI/2});for(const o of[blur,xl])o.visible=false;if(gBox)gBox.hidden=true};
 const _fx=fxTick;fxTick=function(t,dt){_fx(t,dt);if(V()){xl.visible=false}};
 const _snd=sounds;sounds=function(t){if(!V())return _snd(t);if(!au)return;const live=!muted&&!sfxOff&&!document.hidden&&!(flying()&&!$('panel').hidden)&&!['menu','end','crash'].includes(s.mode),set=(g,v)=>g.gain.setTargetAtTime(live?v:0,au.c.currentTime,.1);
@@ -1697,7 +1701,10 @@ let vMode='',vAgl=0;const _extra=extraSounds;extraSounds=function(t){if(!V())ret
 // ---- cabin displays ----
 document.head.insertAdjacentHTML('beforeend',`<style>body.vcock #mfd,body.vcock #auto,body.vcock #sb,body.vcock #hud>#top{display:none!important}body.vcock:not(.looking) #lk{display:none!important}
 body.vcock #side,body.vcock.land #side{top:calc(env(safe-area-inset-top,0px) + 56px)!important;bottom:auto!important;right:6px!important;width:auto!important;flex-direction:column!important;transform:none!important}
-body.vcock:not(.nostk) #ctl{display:none!important}body.vcock .vs{opacity:.8;height:150px}body.vcock .vs .base{background:#0a0c0f26;border:1.5px solid #ffffff55;top:18px;height:116px}body.vcock .vs .grip{opacity:.55;top:46px}body.vcock .vs span{font-size:10px}
+#vbtn{display:none}body.vtol:not(.vcock) #vbtn{display:flex;flex-direction:column;gap:6px;position:fixed;left:50%;transform:translateX(-50%);width:min(150px,calc(100vw - 236px));bottom:calc(132px + env(safe-area-inset-bottom,0px))}#vbtn button{height:40px;padding:0 4px;font-size:14px;white-space:nowrap;pointer-events:auto}@media (orientation:landscape){body.vtol:not(.vcock) #vbtn{bottom:calc(178px + env(safe-area-inset-bottom,0px))}}body.vcock:not(.nostk) #ctl{display:none!important}body.vcock .vs{opacity:.8;height:150px}body.vcock .vs .base{background:#0a0c0f26;border:1.5px solid #ffffff55;top:18px;height:116px}body.vcock .vs .grip{opacity:.55;top:46px}body.vcock .vs span{font-size:10px}
+body.vtol:not(.vcock) #ctl #vbtn{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:56px;gap:8px;position:absolute;left:146px;right:146px;bottom:30px;width:auto;max-width:560px;margin:0 auto;transform:none}
+body.vtol:not(.vcock) #ctl #vbtn button{height:auto;min-width:0;margin:0;padding:2px 4px;font-size:14px;line-height:1.15;white-space:normal}
+@media (orientation:landscape){body.vtol:not(.vcock) #ctl #vbtn{grid-template-columns:repeat(4,1fr)}}
 #vzm{position:fixed;left:1%;width:98%;max-width:calc(62vh*1.333);margin:auto;right:1%;top:14vh;height:auto;border:6px solid #16181d;border-radius:14px;box-shadow:0 14px 50px #000c}</style>`);
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c},lcdL=mk(640,480),lcdR=mk(640,480),lcdT=mk(480,320);
 const pad3=n=>String(n).padStart(3,'0'),mmss=t=>M.floor(t/60)+':'+String(M.floor(t%60)).padStart(2,'0');
@@ -1852,6 +1859,8 @@ function vcab(){free(cab);cab.clear();levers=[];inst=[];handles=[];ann=null;D={c
  if(s){paintL();paintR();paintT()}}
 let lastPaint=0;
 function refresh(){const now=performance.now();if(now-lastPaint<90)return;lastPaint=now;paintL();paintR();paintT();for(const t of Object.values(tex3))t.needsUpdate=true;if(zoom)zdraw()}
+// the touchscreen's other actions, for the outside view
+{const d=document.createElement('div');d.id='vbtn';keysT.forEach(([t,fn])=>{const b=document.createElement('button');b.textContent=t[0]+t.slice(1).toLowerCase();b.onclick=fn;d.append(b)});$('ctl').append(d)}
 // ---- fly by holding the cockpit sticks themselves ----
 const held=new Map();
 // screen position of a point in the cabin (the reverse of hit() below)
