@@ -328,7 +328,7 @@ const height=async(x,z)=>{const w=450-z,a=(la+(-x*Math.sin(H)+w*Math.cos(H))/110
 if(!tiles.has(k))tiles.set(k,grab('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/11/'+((tx+n)%n)+'/'+ty+'.png').then(async q=>{if(!q.ok)throw 0;const im=await createImageBitmap(await q.blob(),{colorSpaceConversion:'none'}),c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);return g.getImageData(0,0,256,256).data}));
 const px=await tiles.get(k),o=(Math.floor((Y-ty)*256)*256+Math.floor((X-tx)*256))*4;return px[o]*256+px[o+1]+px[o+2]/256-32768};
 const zero=await height(0,450-L/2),jobs=[];for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=-half+i*2*half/(N-1),z=cz-half+j*2*half/(N-1);jobs.push(height(x,z).then(e=>{let h=e-zero;const r=Math.hypot(x,z-Math.max(450-L,Math.min(450,z)));h*=Math.max(0,Math.min(1,h>0?(r-500)/1200:(r-260)/300));
-if(h>low&&Math.abs(x)<9000&&Math.abs(z-cz)<9000)for(let s=1;s<path.length;s++){const[ax,az]=path[s-1],dx=path[s][0]-ax,dz=path[s][1]-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1))),q=Math.hypot(x-ax-dx*t,z-az-dz*t);if(q<600){h=low;break}}d[j*N+i]=h;sea[j*N+i]=e<=0}))}
+if(h>low&&Math.abs(x)<9000&&Math.abs(z-cz)<9000)for(let s=1;s<path.length;s++){const[ax,az]=path[s-1],dx=path[s][0]-ax,dz=path[s][1]-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1))),q=Math.hypot(x-ax-dx*t,z-az-dz*t);if(q<600){h=low;break}}d[j*N+i]=lmIn(x,z,la,lo,H,kx)?Math.min(h,1):h;sea[j*N+i]=e<=0}))}
 await Promise.all(jobs);if(job!==mapJob)return;terr={d,N,half,cz};if(baseMesh){let low_=0;for(const v of d)if(v<low_)low_=v;baseMesh.position.y=low_-10}
 const sheet=(size,seg,drop,mat,paint)=>{const g=new THREE.PlaneGeometry(size,size,seg,seg);g.rotateX(-Math.PI/2);const p=g.attributes.position,col=[];for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i)+cz,h=groundH(x,z);let y=h-drop;if(paint){const q=Math.round((x+half)/(2*half)*(N-1)),r=Math.round((z-cz+half)/(2*half)*(N-1)),c=new THREE.Color(sea[r*N+q]?0x2f7fb5:h>1800?0xeef2f5:h>900?0x8d8578:h>250?0x4f7a45:0x83a862);if(!sea[r*N+q])c.multiplyScalar(.82+noise(x/260,z/260)*.24+noise(x/900,z/900)*.14);col.push(c.r,c.g,c.b);if(Math.abs(x)<7800&&Math.abs(z-cz)<7800)y-=60}p.setXYZ(i,x,y,z)}if(paint)g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();envg.add(new THREE.Mesh(g,mat))};
 sheet(16000,320,1.5,new THREE.MeshLambertMaterial({map}),false);sheet(2*half,N-1,4,new THREE.MeshLambertMaterial({vertexColors:true}),true)}
@@ -731,7 +731,7 @@ let x0=null,slid=false;b.onpointerdown=e=>{x0=e.clientX;slid=false};b.onpointeru
 b.onclick=()=>{if(slid){slid=false;return}save((get()+1)%list.length)};d.append(b)},OO=['On','Off'],head=t=>d.insertAdjacentHTML('beforeend','<p><b>'+t+'</b></p>');
 head('Weather');row('Weather',WX,()=>wsel,v=>wsel=v,'skyWxSel');row('Time',TIMES,()=>tsel,v=>tsel=v,'skyTimeSel');row('Enhanced clouds',OO,()=>+!ecl,v=>{ecl=!v},'skyClouds');row('Moon',OO,()=>+!moonOn,v=>{moonOn=!v},'skyMoon');row('Weather effects on flight',OO,()=>fxsel,v=>fxsel=v,'skyFxSel');row('Wet runway and tyre effects',OO,()=>+!wxFx(),v=>{wxFxSet(!v)},'skyWxFx');
 head('Graphics');row('Blowing sand, leaves and spray',OO,()=>+!dust,v=>{dust=!v},'skyDust');row('Detailed aircraft',OO,()=>+!fineAir,v=>{fineAir=!v;fineSet()},'skyDetail');row('Aircraft details',OO,()=>+!acDet(),v=>{acDetSet(!v)},'skyAcDet');row('Ultra realistic planes',OO,()=>+!ultra,v=>{ultra=!v;ultraApply()},'skyUltra');for(const[k,l]of FXL)row(l,OO,()=>+!FX[k],v=>{FX[k]=!v},'skyFx_'+k);
-head('Map');row('Detailed airports',OO,()=>+!aptFine,v=>{aptFine=!v;runway()},'skyApt');row('Hills and varied roofs',OO,()=>+!skl,v=>{skl=!v},'skyHills');row('Ground variety',OO,()=>+!grv,v=>{grv=!v},'skyGround');row('Realistic grass',OO,()=>+!hdGrass,v=>{hdGrass=!v;WU.wgr.value=+hdGrass},'skyGrass');row('Shoreline waves and foam',OO,()=>+!shore,v=>{shore=!v},'skyShore');row('Realistic water',OO,()=>+!hdWater,v=>{hdWater=!v;WU.whd.value=+hdWater},'skyWater');row('Photo-style buildings',OO,()=>+!WU.wph.value,v=>{WU.wph.value=+!v},'skyPhoto');row('Landmark names',OO,()=>+namesOff,v=>{namesOff=!!v;const g=envg.getObjectByName('places');if(g)g.visible=!v},'skyNames');row('Data saver (next map load)',OO,()=>+!saver,v=>saver=!v,'x');row('Auto data saver on slow internet',OO,()=>+!autoSave,v=>autoSave=!v,'x');
+head('Map');row('Detailed airports',OO,()=>+!aptFine,v=>{aptFine=!v;runway()},'skyApt');row('Hills and varied roofs',OO,()=>+!skl,v=>{skl=!v},'skyHills');row('Landmark detail (reload airport after changing)',OO,()=>+!lmk,v=>{lmk=!v},'skyLandmark');row('Ground variety',OO,()=>+!grv,v=>{grv=!v},'skyGround');row('Realistic grass',OO,()=>+!hdGrass,v=>{hdGrass=!v;WU.wgr.value=+hdGrass},'skyGrass');row('Shoreline waves and foam',OO,()=>+!shore,v=>{shore=!v},'skyShore');row('Realistic water',OO,()=>+!hdWater,v=>{hdWater=!v;WU.whd.value=+hdWater},'skyWater');row('Photo-style buildings',OO,()=>+!WU.wph.value,v=>{WU.wph.value=+!v},'skyPhoto');row('Landmark names',OO,()=>+namesOff,v=>{namesOff=!!v;const g=envg.getObjectByName('places');if(g)g.visible=!v},'skyNames');row('Data saver (next map load)',OO,()=>+!saver,v=>saver=!v,'x');row('Auto data saver on slow internet',OO,()=>+!autoSave,v=>autoSave=!v,'x');
 head('Help and feel');row('Controls',['Throttle left, yoke right','Yoke left, throttle right'],()=>+document.documentElement.classList.contains('swap'),v=>document.documentElement.classList.toggle('swap',!!v),'skySwap');row('Step-by-step guidance',OO,()=>+helpOff,v=>helpOff=!!v,'skyHelpOff');row(navigator.vibrate?'Vibration':'Vibration (not supported on this device)',OO,()=>+vibOff,v=>{vibOff=!!v;buzz(80)},'skyVibOff');
 {const b=document.createElement('button');b.textContent='Privacy and data';b.onclick=()=>privacy(()=>settings(back));d.append(b)}
 {const b=document.createElement('button');b.textContent='About and credits';b.onclick=()=>about(()=>settings(back));d.append(b)}
@@ -751,7 +751,7 @@ secs.forEach((x,i)=>{const p=x.querySelector('p'),b=document.createElement('butt
 addEventListener('resize',()=>setTimeout(fitSet,100))
 function remember(){try{localStorage.skyRW=JSON.stringify(RW);localStorage.skyPlane=A.n;localStorage.skyCam=cam}catch(e){}}
 function menu(){reset();remember();let best=0;try{best=+localStorage.sky||0}catch(e){}
-panel('<h1>LANA’S SKIES</h1><p>The art of flight · version 83<br>'+RW.name+', runway '+RW.n+', '+Math.round(RW.len)+' m<br>Best score: '+best+' / 900</p>',[['Choose plane',()=>hangar()],['Airports',()=>airports([])],['Just fly ▶',quickStart],['Full flight (scored)',walk],['Missions',missions],['Settings',()=>settings(menu)]]);
+panel('<h1>LANA’S SKIES</h1><p>The art of flight · version 85<br>'+RW.name+', runway '+RW.n+', '+Math.round(RW.len)+' m<br>Best score: '+best+' / 900</p>',[['Choose plane',()=>hangar()],['Airports',()=>airports([])],['Just fly ▶',quickStart],['Full flight (scored)',walk],['Missions',missions],['Settings',()=>settings(menu)]]);
 const d=$('panel').lastChild;d.insertAdjacentHTML('beforebegin','<p id="wxline"></p>');liveLine();
 $('panel').insertAdjacentHTML('beforeend','<small>Map: <a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://openmaptiles.org" target="_blank">OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>. Weather: <a href="https://api.met.no" target="_blank">MET Norway</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>, simplified. Airports: OurAirports. Place names: Wikidata. Elevation: AWS Terrain Tiles (Mapzen).</small>');
 d.insertAdjacentHTML('beforebegin','<p><b>'+A.l+'</b><br>'+A.d+'</p>')}
@@ -2381,9 +2381,11 @@ walls.forEach((w,k)=>{if(sklDone.has(w)||w.p.length<3)return;sklDone.add(w);cons
 if(tall<12&&n<=6){col.set([0xa9503a,0x8f3f30,0xb8663f,0x5d6670,0x7b4b3a][(k*3)%5]);const rise=M.min(3.5,M.min(w.x1-w.x0,w.z1-w.z0)*.3);w.p.forEach((a,i)=>{const b=w.p[(i+1)%n];put(a[0],h+.05,a[1]);put(b[0],h+.05,b[1]);put(cx,h+rise,cz)})}
 else if(tall>22){col.set([0xb9b7b0,0x80868c,0xd6d2c8][k%3]);const in_=w.p.map(a=>[cx+(a[0]-cx)*.35,cz+(a[1]-cz)*.35]),top=h+2.5+(k%3);in_.forEach((a,i)=>{const b=in_[(i+1)%n];for(const v of[[a,h],[b,h],[b,top],[a,h],[b,top],[a,top]])put(v[0][0],v[1],v[0][1]);put(a[0],top,a[1]);put(b[0],top,b[1]);put(cx,top,cz)})}});
 sklAdd(p,c)}
+const rockC=new THREE.Color(0x8b8278);
 function relief(){if(!terr||sklDone.has(terr))return;sklDone.add(terr);const{d,N,half,cz}=terr,S_=2*half/(N-1),p=[],c=[],col=new THREE.Color(),lo=M.max(0,M.floor((half-16000)/S_)),hi=M.min(N-1,M.ceil((half+16000)/S_));
 for(let j=lo;j<hi;j++)for(let i=lo;i<hi;i++){const a=d[j*N+i],b=d[j*N+i+1],e=d[(j+1)*N+i],f=d[(j+1)*N+i+1],slope=M.max(M.abs(b-a),M.abs(e-a),M.abs(f-b),M.abs(f-e))/S_;if(slope<.16)continue;
-const v=(I,J)=>{const q=M.abs(M.sin(I*12.9+J*78.2)*43758.5)%1;col.set(slope>.65?0x8b8278:slope>.4?0x556044:0x3f6436).multiplyScalar(.82+q*.36);p.push(I*S_-half,d[J*N+I]+.6,J*S_-half+cz);c.push(col.r,col.g,col.b)};
+const v=(I,J)=>{const q=M.abs(M.sin(I*12.9+J*78.2)*43758.5)%1,h0=d[J*N+I],st=M.max(...[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>M.abs(d[M.min(N-1,J+y)*N+M.min(N-1,I+x)]-h0)))/S_;
+col.setHex(0x3f6436).lerp(rockC,M.min(1,M.max(0,(st-.35)/.45))).multiplyScalar(.9+q*.2);p.push(I*S_-half,h0+.6,J*S_-half+cz);c.push(col.r,col.g,col.b)};
 v(i,j);v(i,j+1);v(i+1,j);v(i+1,j);v(i,j+1);v(i+1,j+1)}
 sklAdd(p,c)}
 setInterval(()=>{if(skl)relief();for(const m of sklM)m.visible=skl},1000);
@@ -2397,6 +2399,43 @@ striped.anisotropy=plain.anisotropy=R.capabilities.getMaxAnisotropy();plain.need
 const want=ultra?striped:plain;if(m.material.map!==want)m.material.map=want;
 for(const g of jn.children){const lip=g.children.find(o=>o.geometry&&o.geometry.type=='TorusGeometry');if(!lip)continue;let t=g.children.find(o=>o.name=='ux');
 if(!t){const E=lip.geometry.parameters.radius/.93;t=new THREE.Mesh(new THREE.CylinderGeometry(E*.89,E*.8,E*.5,32,1,true),new THREE.MeshBasicMaterial({color:0x07090c,side:THREE.BackSide}));t.name='ux';t.rotation.x=M.PI/2;t.position.z=-E*1.27;g.add(t)}t.visible=ultra}}catch(e){console.warn('finish',e)}},500)}
+// ---- landmark detail: hand-shaped mountains and their lifts, built only near each place ----
+let lmk=true,lmG=null,lmCars=[];try{lmk=localStorage.skyLandmark!='1'}catch(e){}
+// peaks: lat, lon, height m, east and north half-widths m, tilt, flank shape, height fraction where the top turns green
+// lines: ends as lat, lon, height (null = on the ground surface); tram runs on rails
+const SITES=[
+{at:[-22.95,-43.16],rock:0x8f857a,foot:()=>.38,peaks:[[-22.9486,-43.1572,396,240,330,.6,3.4,.975],[-22.9515,-43.1640,220,390,250,.35,2.6,.86]],lines:[[[-22.9555,-43.1668,8],[-22.9515,-43.1640,220]],[[-22.9515,-43.1640,220],[-22.9486,-43.1572,396]]]},
+{at:[-33.955,18.41],rock:0x8d8174,foot:()=>.42,peaks:[[-33.9628,18.4098,1085,1600,800,.1,6,.95],[-33.9542,18.4384,1000,800,700,0,1.6,2],[-33.9350,18.3892,669,600,600,0,1.8,2]],lines:[[[-33.9482,18.4029,null],[-33.9578,18.4031,null]]]},
+{at:[36.13,-5.345],rock:0xb9b4a6,foot:a=>.42-.38*M.cos(a),peaks:[[36.1280,-5.3440,426,520,1900,0,2.4,2]],lines:[[[36.1315,-5.3527,null],[36.1298,-5.3447,null]]]},
+{at:[22.275,114.147],rock:0x77736a,foot:()=>2,peaks:[[22.2759,114.1443,552,1200,850,.3,1.5,2]],lines:[[[22.2779,114.1590,null],[22.2712,114.1499,null],'tram']]}];
+const geoXZ=(lat,lon,la,lo,H,kx)=>{const dE=(lon-lo)*kx,dN=(lat-la)*110540;return[dE*M.cos(H)-dN*M.sin(H),450-(dE*M.sin(H)+dN*M.cos(H))]};
+const near_=(q,la,lo,kx)=>M.hypot((q.at[0]-la)*110540,(q.at[1]-lo)*kx)<40000;
+function lmIn(x,z,la,lo,H,kx){if(!lmk)return false;const w=450-z,E=lo+(x*M.cos(H)+w*M.sin(H))/kx,N=la+(-x*M.sin(H)+w*M.cos(H))/110540;
+return SITES.some(q=>near_(q,la,lo,kx)&&q.peaks.some(([lat,lon,,rx,rz,t])=>{const e=(E-lon)*kx,n=(N-lat)*110540;return M.hypot((e*M.cos(t)+n*M.sin(t))/rx,(n*M.cos(t)-e*M.sin(t))/rz)<1}))}
+const prof=(u,ht,pw)=>ht*M.pow(M.max(0,1-M.pow(u,pw)),.72);
+function lmBuild(la,lo,H,kx){lmG=null;lmCars=[];const here=SITES.filter(q=>near_(q,la,lo,kx));if(!here.length)return;const G=new THREE.Group(),y0=-(RW.el||0),col=new THREE.Color(),rock=new THREE.Color(),hash=(a,b)=>M.abs(M.sin(a*12.99+b*78.23)*43758.55)%1;
+const mesh_=(w,h,d,color,par)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color}));par.add(m);return m};
+for(const site of here){
+for(const[lat,lon,ht,rx,rz,tilt,pw,cap]of site.peaks){const NA=96,NR=40,p=[],c=[],I=[],dE=(lon-lo)*kx,dN=(lat-la)*110540;
+for(let j=0;j<=NR;j++){const u=j/NR;for(let i=0;i<NA;i++){const a=i/NA*6.2832,wob=1+.07*M.sin(a*3+1)+.04*M.sin(a*7+u*5)+.018*M.sin(a*19+u*23),ex=M.cos(a)*rx*u*wob,en=M.sin(a)*rz*u*wob,e=dE+ex*M.cos(tilt)-en*M.sin(tilt),n=dN+ex*M.sin(tilt)+en*M.cos(tilt),
+h=prof(u,ht,pw)+(j&&j<NR?(hash(i,j)-.5)*M.max(5,ht*.012):0),f=h/ht;
+p.push(e*M.cos(H)-n*M.sin(H),y0+(j==NR?-4:h),450-(e*M.sin(H)+n*M.cos(H)));
+const streak=.5+.5*M.sin(a*41+M.sin(a*13)*3);rock.setHex(site.rock).multiplyScalar(.78+.3*streak+(hash(i,j)-.5)*.1);
+const green=M.max(M.min(1,(site.foot(a)+.1*M.sin(a*5)-f)*6),M.min(1,(f-cap)*30),0);col.setHex(0x2f5230).multiplyScalar(.75+hash(j,i)*.5);rock.lerp(col,green);c.push(rock.r,rock.g,rock.b)}}
+for(let j=0;j<NR;j++)for(let i=0;i<NA;i++){const a=j*NA+i,b=j*NA+(i+1)%NA;I.push(a,b,a+NA,b,b+NA,a+NA)}
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setIndex(I);g.computeVertexNormals();
+G.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})))}
+// height of the shaped rock at a spot, for stations and rails that sit on it
+const surf=(lat,lon)=>M.max(3,...site.peaks.map(([a,b,ht,rx,rz,t,pw])=>{const e=(lon-b)*kx,n=(lat-a)*110540;return prof(M.min(1,M.hypot((e*M.cos(t)+n*M.sin(t))/rx,(n*M.cos(t)-e*M.sin(t))/rz)),ht,pw)}));
+for(const[A_,B_,kind]of site.lines){const end=([lat,lon,h])=>{const[x,z]=geoXZ(lat,lon,la,lo,H,kx);return new V3(x,y0+(h==null?surf(lat,lon):h)+6,z)},P0=end(A_),P1=end(B_),len=P0.distanceTo(P1),side=new V3(P1.z-P0.z,0,P0.x-P1.x).normalize().multiplyScalar(kind?1.5:4);
+for(const v of[P0,P1]){mesh_(22,9,16,0xe9e6df,G).position.set(v.x,v.y-2,v.z);mesh_(24,1,18,0x9a3b2e,G).position.set(v.x,v.y+3,v.z)}
+const at=(t,d)=>{const v=new V3().lerpVectors(P0,P1,t).addScaledVector(side,d);if(kind)v.y=y0+surf(A_[0]+(B_[0]-A_[0])*t,A_[1]+(B_[1]-A_[1])*t)+7;else v.y+=2-M.sin(t*3.1416)*12;return v};
+for(const d of[-1,1]){G.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({length:65},(_,i)=>at(i/64,d))),new THREE.LineBasicMaterial({color:0x2b2f33})));
+const car=new THREE.Group();mesh_(kind?3:6,3.2,kind?10:4,kind?0x8a2a22:0x7fb8d8,car);mesh_(kind?3.2:6.4,.5,kind?10.4:4.4,0xf2f2f2,car).position.y=1.85;if(kind)car.rotation.y=M.atan2(P1.x-P0.x,P1.z-P0.z);else mesh_(.25,3,.25,0x2b2f33,car).position.y=3.5;G.add(car);lmCars.push({car,at,d,len,drop:kind?2:5})}}}
+lmG=G;G.visible=lmk;envg.add(G)}
+{const _t=terrain;terrain=async function(job,la,lo,H,kx,...rest){const r=await _t(job,la,lo,H,kx,...rest);if(job===mapJob)lmBuild(la,lo,H,kx);return r};
+const _fx=fxTick;let tm=0;fxTick=function(t,dt){_fx(t,dt);if(!lmG)return;lmG.visible=lmk;if($('panel').hidden)tm+=M.min(.05,dt||0);
+for(const c of lmCars){const q=(tm*6/c.len+(c.d>0?0:1))%2,u=q<1?q:2-q;c.car.position.copy(c.at(u,c.d));c.car.position.y-=c.drop}}}
 function ultraApply(){uDay.value=tod==2?.12:1;const done=new Set();
 const set=inside=>o=>{for(const m of[].concat(o.material||[])){if(done.has(m))continue;done.add(m);
  if(!m.isMeshPhongMaterial||m.userData.wet)continue;const want=ultra?(inside?'in':'out'):'';if((m.userData.ultra||'')==want)continue;
