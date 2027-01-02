@@ -723,7 +723,7 @@ b.className=sw?'opt sw':'opt';if(sw)b.setAttribute('role','switch');b.innerHTML=
 const save=v=>{set(v);show();try{if(key=='x'){localStorage.skySaver=+saver;localStorage.skyAuto=+autoSave}else localStorage[key]=get()}catch(e){}};
 let x0=null,slid=false;b.onpointerdown=e=>{x0=e.clientX;slid=false};b.onpointerup=e=>{const dx=e.clientX-x0;if(sw&&x0!==null&&M.abs(dx)>20){slid=true;if((dx>0)!=isOn())save((get()+1)%2)}x0=null};
 b.onclick=()=>{if(slid){slid=false;return}save((get()+1)%list.length)};d.append(b)},OO=['On','Off'],head=t=>d.insertAdjacentHTML('beforeend','<p><b>'+t+'</b></p>');
-head('Weather');row('Weather',WX,()=>wsel,v=>wsel=v,'skyWxSel');row('Time',TIMES,()=>tsel,v=>tsel=v,'skyTimeSel');row('Moon',OO,()=>+!moonOn,v=>{moonOn=!v},'skyMoon');row('Weather effects on flight',OO,()=>fxsel,v=>fxsel=v,'skyFxSel');row('Wet runway and tyre effects',OO,()=>+!wxFx(),v=>{wxFxSet(!v)},'skyWxFx');
+head('Weather');row('Weather',WX,()=>wsel,v=>wsel=v,'skyWxSel');row('Time',TIMES,()=>tsel,v=>tsel=v,'skyTimeSel');row('Enhanced clouds',OO,()=>+!ecl,v=>{ecl=!v},'skyClouds');row('Moon',OO,()=>+!moonOn,v=>{moonOn=!v},'skyMoon');row('Weather effects on flight',OO,()=>fxsel,v=>fxsel=v,'skyFxSel');row('Wet runway and tyre effects',OO,()=>+!wxFx(),v=>{wxFxSet(!v)},'skyWxFx');
 head('Graphics');row('Blowing sand, leaves and spray',OO,()=>+!dust,v=>{dust=!v},'skyDust');row('Detailed aircraft',OO,()=>+!fineAir,v=>{fineAir=!v;fineSet()},'skyDetail');row('Aircraft details',OO,()=>+!acDet(),v=>{acDetSet(!v)},'skyAcDet');row('Ultra realistic planes',OO,()=>+!ultra,v=>{ultra=!v;ultraApply()},'skyUltra');for(const[k,l]of FXL)row(l,OO,()=>+!FX[k],v=>{FX[k]=!v},'skyFx_'+k);
 head('Map');row('Detailed airports',OO,()=>+!aptFine,v=>{aptFine=!v;runway()},'skyApt');row('Ground variety',OO,()=>+!grv,v=>{grv=!v},'skyGround');row('Realistic grass',OO,()=>+!hdGrass,v=>{hdGrass=!v;WU.wgr.value=+hdGrass},'skyGrass');row('Shoreline waves and foam',OO,()=>+!shore,v=>{shore=!v},'skyShore');row('Realistic water',OO,()=>+!hdWater,v=>{hdWater=!v;WU.whd.value=+hdWater},'skyWater');row('Photo-style buildings',OO,()=>+!WU.wph.value,v=>{WU.wph.value=+!v},'skyPhoto');row('Landmark names',OO,()=>+namesOff,v=>{namesOff=!!v;const g=envg.getObjectByName('places');if(g)g.visible=!v},'skyNames');row('Data saver (next map load)',OO,()=>+!saver,v=>saver=!v,'x');row('Auto data saver on slow internet',OO,()=>+!autoSave,v=>autoSave=!v,'x');
 head('Help and feel');row('Controls',['Throttle left, yoke right','Yoke left, throttle right'],()=>+document.documentElement.classList.contains('swap'),v=>document.documentElement.classList.toggle('swap',!!v),'skySwap');row('Step-by-step guidance',OO,()=>+helpOff,v=>helpOff=!!v,'skyHelpOff');row(navigator.vibrate?'Vibration':'Vibration (not supported on this device)',OO,()=>+vibOff,v=>{vibOff=!!v;buzz(80)},'skyVibOff');
@@ -745,7 +745,7 @@ secs.forEach((x,i)=>{const p=x.querySelector('p'),b=document.createElement('butt
 addEventListener('resize',()=>setTimeout(fitSet,100))
 function remember(){try{localStorage.skyRW=JSON.stringify(RW);localStorage.skyPlane=A.n;localStorage.skyCam=cam}catch(e){}}
 function menu(){reset();remember();let best=0;try{best=+localStorage.sky||0}catch(e){}
-panel('<h1>LANA’S SKIES</h1><p>The art of flight · version 78<br>'+RW.name+', runway '+RW.n+', '+Math.round(RW.len)+' m<br>Best score: '+best+' / 900</p>',[['Choose plane',()=>hangar()],['Airports',()=>airports([])],['Just fly ▶',quickStart],['Full flight (scored)',walk],['Missions',missions],['Settings',()=>settings(menu)]]);
+panel('<h1>LANA’S SKIES</h1><p>The art of flight · version 79<br>'+RW.name+', runway '+RW.n+', '+Math.round(RW.len)+' m<br>Best score: '+best+' / 900</p>',[['Choose plane',()=>hangar()],['Airports',()=>airports([])],['Just fly ▶',quickStart],['Full flight (scored)',walk],['Missions',missions],['Settings',()=>settings(menu)]]);
 const d=$('panel').lastChild;d.insertAdjacentHTML('beforebegin','<p id="wxline"></p>');liveLine();
 $('panel').insertAdjacentHTML('beforeend','<small>Map: <a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://openmaptiles.org" target="_blank">OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>. Weather: <a href="https://api.met.no" target="_blank">MET Norway</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>, simplified. Airports: OurAirports. Place names: Wikidata. Elevation: AWS Terrain Tiles (Mapzen).</small>');
 d.insertAdjacentHTML('beforebegin','<p><b>'+A.l+'</b><br>'+A.d+'</p>')}
@@ -1436,8 +1436,8 @@ function sunTod(){if(RW.la==null){const h=new Date().getHours();return h>=8&&h<1
 const r=M.PI/180,d=Date.now()/86400000-10957.5,g=(357.529+.98560028*d)*r,L=(280.459+.98564736*d+1.915*M.sin(g)+.02*M.sin(2*g))*r,e=23.439*r,ra=M.atan2(M.cos(e)*M.sin(L),M.cos(L)),dec=M.asin(M.sin(e)*M.sin(L)),ha=(18.697374558+24.06570982*d)*15*r+RW.lo*r-ra,el=M.asin(M.sin(RW.la*r)*M.sin(dec)+M.cos(RW.la*r)*M.cos(dec)*M.cos(ha))/r;return el>8?0:el>-4?1:2}
 function liveLine(){wxCredit=live.wind?'Weather: MET Norway':'';note_(mapText);const e=$('wxline');if(e)e.textContent=live.text}
 async function fetchWeather(){const rw=RW;live={rw,at:Date.now(),wx:0,wind:null,text:rw.la==null?'Practice field: no live weather':'Getting live weather…'};liveLine();if(rw.la==null)return;
-try{const q=await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${rw.la.toFixed(4)}&lon=${rw.lo.toFixed(4)}`);if(!q.ok)throw 0;const t=(await q.json()).properties.timeseries,now=Date.now(),x=t.reduce((a,b)=>M.abs(Date.parse(b.time)-now)<M.abs(Date.parse(a.time)-now)?b:a).data,d=x.instant.details,n=x.next_1_hours;if(rw!==RW)return;
-const w=n&&n.details.precipitation_amount>.1?2:d.cloud_area_fraction>60?1:0;live.cloud=d.cloud_area_fraction;live.wx=w;live.fog=d.fog_area_fraction>50;live.snow=w==2&&d.air_temperature<1;if(live.snow)live.wx=1;live.wind=[d.wind_from_direction,d.wind_speed];
+try{const q=await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${rw.la.toFixed(4)}&lon=${rw.lo.toFixed(4)}`);if(!q.ok)throw 0;const t=(await q.json()).properties.timeseries,now=Date.now(),x=t.reduce((a,b)=>M.abs(Date.parse(b.time)-now)<M.abs(Date.parse(a.time)-now)?b:a).data,d=x.instant.details,n=x.next_1_hours;if(rw!==RW)return;
+const w=n&&n.details.precipitation_amount>.1?2:d.cloud_area_fraction>60?1:0;live.cloud=d.cloud_area_fraction;if(d.cloud_area_fraction_low!=null)live.layers=[d.cloud_area_fraction_low/100,d.cloud_area_fraction_medium/100,d.cloud_area_fraction_high/100];if(d.dew_point_temperature!=null)live.base=M.max(150,M.min(2000,125*(d.air_temperature-d.dew_point_temperature)));live.wx=w;live.fog=d.fog_area_fraction>50;live.snow=w==2&&d.air_temperature<1;if(live.snow)live.wx=1;live.wind=[d.wind_from_direction,d.wind_speed];
 live.text=`Now: ${WX[w+1].toLowerCase()}, ${M.round(d.air_temperature)}°C, wind ${M.round(d.wind_from_direction)}° at ${M.round(d.wind_speed*1.944)} kt`}catch(e){if(rw!==RW)return;live.text='Live weather unavailable: flying in clear weather'}liveLine()}
 const LOOK=[{top:0x1a61cc,hor:0xcce8f7,glow:0xffcc73,sd:[.5,.45,-.74],h:.75,i:.85,c:0xffe3b0,cl:0xffffff,ce:0x8899aa},
 {top:0x3a3f86,hor:0xf2a266,glow:0xff8a3d,sd:[.6,.08,-.79],h:.5,i:.8,c:0xff9a55,cl:0xffc2a0,ce:0x6a3a55},
@@ -2328,6 +2328,40 @@ const b=skyBodies(ms,la,lo);dir(b.moon,md);dir(b.sun,U.sd.value);
 const clear=wsel?[1,.25,0,0,0][wsel-1]:live.fog?0:live.cloud!=null?1-.95*live.cloud/100:1;
 op=b.moon.el>0?clear*(tod==2?1:.5):0}
 moon.visible=moonOn&&op>.02;U.op.value=op;moon.position.copy(C.position).addScaledVector(md,5000)}}
+// ---- enhanced clouds: soft layered clouds whose amount and height follow the live forecast ----
+let ecl=true;try{ecl=localStorage.skyClouds!='1'}catch(e){}
+{const old=S.children.filter(g=>g.children[0]&&g.children[0].geometry===puff),G=new THREE.Group(),SH=new THREE.Group();S.add(G,SH);
+const art=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));return new THREE.CanvasTexture(c)};
+const blob=(g,x,y,r,col,a)=>{const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'rgba('+col+','+a+')');q.addColorStop(1,'rgba('+col+',0)');g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)};
+// bright tops, grey flattened bases, ragged edges
+const heap=()=>art(256,192,g=>{for(let i=0;i<130;i++){const x=128+(M.random()-.5)*170,y=140-M.random()*(95-M.abs(x-128)*.75),v=M.round(255-M.max(0,y-85)*1.1);blob(g,x,y,12+M.random()*26,v+','+v+','+M.min(255,v+6),.5)}g.globalCompositeOperation='destination-out';const q=g.createLinearGradient(0,140,0,168);q.addColorStop(0,'rgba(0,0,0,0)');q.addColorStop(1,'rgba(0,0,0,1)');g.fillStyle=q;g.fillRect(0,140,256,52)});
+const deck=art(256,128,g=>{for(let i=0;i<150;i++)blob(g,40+M.random()*176,48+M.random()*32,14+M.random()*24,'225,229,235',.28)});
+const wisp=art(256,128,g=>{g.translate(128,64);g.rotate(-.12);for(let i=0;i<70;i++){g.save();g.translate((M.random()-.5)*150,(M.random()-.5)*50);g.scale(5,.35);blob(g,0,0,8+M.random()*6,'255,255,255',.3);g.restore()}});
+const mat=(map,op,fog=true)=>new THREE.SpriteMaterial({map,transparent:true,depthWrite:false,opacity:op,fog});
+const heaps=[mat(heap(),.95),mat(heap(),.95),mat(heap(),.95)],low=mat(deck,.9),mid=mat(deck,.7),hi=mat(wisp,.5,false),shm=new THREE.MeshBasicMaterial({map:art(64,64,g=>blob(g,32,32,32,'0,0,0',1)),transparent:true,opacity:.22,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8}),flatGeo=new THREE.PlaneGeometry(1,1);flatGeo.rotateX(-M.PI/2);
+const make=(m,x,y,z,w,h,par)=>{const o=new THREE.Sprite(m);o.position.set(x,y,z);o.scale.set(w,h,1);par.add(o);return o};
+let items=[],key='';
+const build=(L,base)=>{G.clear();SH.clear();items=[];const span=7000,rx=()=>(M.random()-.5)*span;
+const add=(o,x,z,v,more)=>items.push(Object.assign({o,x,z,v},more));
+if(L[0]>.85)for(let i=0;i<130;i++){const g=make(low,0,base+M.random()*60,0,750,210,G);add(g,rx(),rx(),1,{})}
+else for(let i=0;i<M.round(L[0]*60);i++){const c=new THREE.Group(),k=.7+M.random()*.9;G.add(c);for(let j=0;j<5;j++)make(heaps[(i+j)%3],(j-2)*55*k+rnd(-15,15),(j==2?30:rnd(0,18))*k,rnd(-45,45)*k,(190-M.abs(j-2)*30)*k,(135-M.abs(j-2)*22)*k,c);
+c.position.y=base+40*k;const d=new THREE.Mesh(flatGeo,shm);d.scale.set(340*k,1,240*k);SH.add(d);add(c,rx(),rx(),1,{sh:d,r:130*k})}
+for(let i=0;i<M.round(L[1]*55);i++)add(make(mid,0,3000+M.random()*80,0,900,220,G),rx(),rx(),1.5,{});
+for(let i=0;i<M.round(L[2]*30);i++)add(make(hi,0,5200+M.random()*300,0,1900,650,G),rx(),rx(),2.5,{})};
+const veil=document.createElement('div');veil.style.cssText='position:fixed;inset:0;pointer-events:none;opacity:0';R.domElement.after(veil);
+let off=0,thick=0,ox=0,oz=0;const _fx=fxTick;fxTick=function(t,dt){_fx(t,dt);const h=!$('panel').hidden?0:M.min(.05,dt||0);
+G.visible=ecl;SH.visible=ecl&&tod==0;for(const o of old)o.visible=!ecl;if(!ecl){veil.style.opacity=0;return}
+const L=wsel?[[.15,0,.2],[.65,.35,.3],[1,.8,0],[.25,0,0],[.9,.5,0]][wsel-1]:live.layers||(live.wx?[.65,.3,.2]:[.2,0,.2]),base=wsel||!live.base?(wx==2?450:800):live.base;
+const k=L.map(v=>v.toFixed(1))+'|'+M.round(base/100);if(k!=key){key=k;build(L,base)}
+ox+=WIND.x*h;oz+=WIND.z*h;const C_=C.position,wrap=v=>((v+3500)%7000+7000)%7000-3500;let inside=0;
+for(const i of items){const x=C_.x+wrap(i.x+ox*i.v-C_.x),z=C_.z+wrap(i.z+oz*i.v-C_.z);i.o.position.x=x;i.o.position.z=z;
+if(i.sh){i.sh.position.set(x,groundH(x,z)-.3,z);const d=M.hypot(x-C_.x,z-C_.z)/i.r,e=M.abs(C_.y-i.o.position.y-15)/90;inside=M.max(inside,M.min(1,(1.2-M.max(d,e))*2.5))}}
+if(L[0]>.85)inside=M.max(inside,M.min(1,(1.2-M.abs(C_.y-base-30)/90)*2.5));
+const tone=tod==2?0x2b3348:tod==1?0xffc7a0:wx==2?0x9aa2ac:0xffffff;for(const m of[...heaps,low,mid,hi])m.color.setHex(tone);
+thick+=(M.max(0,inside)-thick)*M.min(1,h*2.5);off+=h*(20+s.v.length());const c=tod==2?'30,36,50':tod==1?'214,170,150':'214,219,226';
+// wisps streaming past while inside
+veil.style.background='radial-gradient(ellipse at '+(50+30*M.sin(off*.05))+'% '+(40+20*M.sin(off*.083))+'%,rgba('+c+',.55),rgba('+c+',1) '+(55+25*M.sin(off*.11))+'%)';
+const mask=cam==1?'linear-gradient(#000 45%,transparent 75%)':'none';veil.style.webkitMaskImage=veil.style.maskImage=mask;veil.style.opacity=thick*.85}}
 function ultraApply(){uDay.value=tod==2?.12:1;const done=new Set();
 const set=inside=>o=>{for(const m of[].concat(o.material||[])){if(done.has(m))continue;done.add(m);
  if(!m.isMeshPhongMaterial||m.userData.wet)continue;const want=ultra?(inside?'in':'out'):'';if((m.userData.ultra||'')==want)continue;
