@@ -396,19 +396,28 @@ let hdGrass=false;try{hdGrass=localStorage.skyGrass=='0'}catch(e){}WU.wgr.value=
 let hdWater=false;try{hdWater=localStorage.skyWater=='0'}catch(e){}WU.whd.value=+hdWater;
 const wetShader=sh=>{Object.assign(sh.uniforms,WU);
 sh.vertexShader='varying vec3 wpos;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nwpos=(modelMatrix*vec4(transformed,1.)).xyz;\nwny=normalize(mat3(modelMatrix)*objectNormal).y;');sh.vertexShader='varying float wny;\n'+sh.vertexShader;
-sh.fragmentShader='uniform sampler2D wref;uniform mat4 wmat;uniform float wsn,whd,wgr;uniform vec4 wpl,wr[12];uniform vec2 wdv;varying float wny;uniform float wt,wlit;float wh(vec2 p){p=mod(p,289.);return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y);}uniform vec3 wsky,wsun,wglint;varying vec3 wpos;\n'+sh.fragmentShader
+sh.fragmentShader='uniform sampler2D wref;uniform mat4 wmat;uniform float wsn,whd,wgr;uniform vec4 wpl,wr[12];uniform vec2 wdv;uniform float wsp;varying float wny;uniform float wt,wlit;float wh(vec2 p){p=mod(p,289.);return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y);}uniform vec3 wsky,wsun,wglint;varying vec3 wpos;\n'+sh.fragmentShader
 .replace('#include <color_fragment>','#include <color_fragment>\nfloat wm=1.-smoothstep(.03,.09,min(distance(diffuseColor.rgb,vec3(.184,.498,.71)),distance(diffuseColor.rgb,vec3(.122,.525,.788))));\nfloat sl=dot(diffuseColor.rgb,vec3(.3,.6,.1)),sp=sin(wpos.x*.13+sin(wpos.z*.071)*2.)*sin(wpos.z*.11+sin(wpos.x*.047)*2.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.91,.95),wsn*(1.-wm)*smoothstep(.5,.9,wny)*clamp(mix(.4,.9,smoothstep(.1,.45,sl))+sp*.12,0.,1.));')
 .replace('#include <fog_fragment>',`if(wm>0.&&whd>.5){vec3 V=cameraPosition-wpos;float D=length(V);V/=D;vec2 q=wpos.xz;float t=mod(wt,600.);
-#define WH(p) (wn((p)*.045+vec2(t*.12,t*.07))*1.6+wn((p)*.17-vec2(t*.22,-t*.15))*.55+wn((p)*.61+vec2(-t*.5,t*.4))*.18)
-float h0=WH(q);vec2 g=vec2(WH(q+vec2(.8,0.))-h0,WH(q+vec2(0.,.8))-h0)/.8;g*=.22/(1.+D/300.);
+vec2 wx=vec2(wdv.y,-wdv.x);float sp=.35+wsp*.09,amp=.45+wsp*.11;
+#define WA(p,fa,fb,v) wn(vec2(dot(p,wdv)*fa-t*v,dot(p,wx)*fb))
+#define WH(p) (WA(p,.075,.04,sp*.5)*1.5+WA((p)+13.,.24,.12,sp*1.3)*.65+WA((p)+wx*t*.4,.85,.5,sp*3.2)*.24+WA((p)-wx*t*.3,2.3,1.6,sp*6.)*.09)
+float h0=WH(q);vec2 g=vec2(WH(q+vec2(.35,0.))-h0,WH(q+vec2(0.,.35))-h0)/.35;
+float gust=smoothstep(.4,.8,wn(vec2(dot(q,wdv)*.018-t*sp*.12,dot(q,wx)*.03)));
+g*=amp*(.75+.6*gust)/(1.+D/450.);
 vec3 n=normalize(vec3(-g.x,1.,-g.y));vec3 r=reflect(-V,n);r.y=abs(r.y);
-vec3 sky=mix(wsky*1.18,wsky*vec3(.42,.58,.9),sqrt(r.y));
-float cl=smoothstep(.5,.82,wn(r.xz/(r.y+.18)*2.2+t*.004)*.7+wn(r.xz/(r.y+.18)*6.)*.3);sky=mix(sky,vec3(.93,.95,.98)*wlit,cl*.5);
-vec4 pr=wmat*vec4(wpos,1.);vec4 rf=texture2D(wref,clamp(pr.xy/pr.w+g*.22,.002,.998));sky=mix(sky,rf.rgb,rf.a);
+vec3 sky=mix(wsky*1.12,wsky*vec3(.4,.56,.88),sqrt(r.y));
+float cl=smoothstep(.5,.82,wn(r.xz/(r.y+.18)*2.2+t*.004)*.7+wn(r.xz/(r.y+.18)*6.)*.3);sky=mix(sky,vec3(.93,.95,.98)*wlit,cl*.4);
+vec4 pr=wmat*vec4(wpos,1.);vec2 uv=pr.xy/pr.w+g*.07;vec4 rf=vec4(0.);
+for(int i=-2;i<=2;i++)rf+=texture2D(wref,clamp(uv+vec2(g.x*.008,float(i)*(.006+.012*length(g))),.002,.998));
+rf/=5.;sky=mix(sky,rf.rgb/max(rf.a,.001)*.85,min(rf.a,1.)*.4);
 float F=.02+.98*pow(1.-max(dot(n,V),0.),5.);
-float deep=wn(q*.004);vec3 body=mix(vec3(.008,.07,.12),vec3(.02,.14,.16),deep)*wlit;
+vec3 body=mix(vec3(.006,.06,.10),vec3(.02,.13,.15),wn(q*.004))*wlit;
+body*=1.+.5*clamp(h0-1.25,-.5,.8);body*=1.-.22*gust;
 float s1=max(dot(r,wsun),0.);
-vec3 w=mix(body,sky,clamp(F+.4,0.,.92))+wglint*(pow(s1,500.)*3.+pow(s1,50.)*.22)*wlit;
+vec3 w=mix(body,sky,clamp(F+.22,0.,.85))+wglint*(pow(s1,260.)*2.4+pow(s1,40.)*.2)*wlit;
+float foam=smoothstep(1.62,1.95,h0+WA(q,.5,.1,sp*2.)*.35)*smoothstep(3.,9.,wsp)*step(.45,wn(q*2.3-wdv*t*sp*4.));
+w=mix(w,vec3(.86,.9,.92)*wlit,foam*.8/(1.+D/600.));
 gl_FragColor.rgb=mix(gl_FragColor.rgb,w,wm);}
 if(wgr>0.&&wm<=0.&&wny>.8&&wsn<.5){vec3 c=diffuseColor.rgb;float gr=smoothstep(1.06,1.18,c.g/max(c.r,.01))*smoothstep(1.15,1.35,c.g/max(c.b,.01));
 if(gr>0.){vec2 q=wpos.xz;float t=mod(wt,600.),far=1./(1.+length(cameraPosition-wpos)/70.);
