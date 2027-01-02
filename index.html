@@ -537,7 +537,7 @@ merge(envg,true);note_('OpenFreeMap © OpenMapTiles, data from OpenStreetMap'+(l
 (async()=>{const found=[];await tiles(14,2,l=>found.push(l));if(job!=mapJob)return;const sheet_=(S_,segs,lift)=>{const px=Math.min(HD&&!IOS?4096:2048,R.capabilities.maxTextureSize),f=px/S_,c=document.createElement('canvas');c.width=c.height=px;const d=c.getContext('2d');d.fillStyle='#b9b8a4';d.fillRect(0,0,px,px);d.lineCap=d.lineJoin='round';
 for(const[name,col]of[['landcover','#83a862'],['park','#6fa552'],['water','#2f7fb5'],['waterway','#2f7fb5'],['aeroway','#8b8f96'],['transportation','#f4f4f0']])for(const l of found)l(name,(rings,q,type)=>{if(q.brunnel=='tunnel'||q.class=='runway'||q.class=='aerodrome'||q.class=='heliport')return;d.beginPath();for(const r of rings)r.forEach(([x,z],i)=>d[i?'lineTo':'moveTo']((x+S_/2)*f,(z-cz+S_/2)*f));if(type==3){d.fillStyle=col;d.fill('evenodd')}else if(type==2){const wide=name=='waterway'?20:name=='aeroway'?23:/motorway|trunk|primary/.test(q.class)?18:/path|track/.test(q.class)?3:9;d.strokeStyle=name=='transportation'&&wide>12?'#f2c85b':col;d.lineWidth=wide*f;d.stroke()}});
 const g=new THREE.PlaneGeometry(S_,S_,segs,segs);g.rotateX(-Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,groundH(p.getX(i),p.getZ(i)+cz)-1.1+lift);g.computeVertexNormals();const t2=new THREE.CanvasTexture(c);t2.anisotropy=R.capabilities.getMaxAnisotropy();const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:t2,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:-2-lift*20}));m.position.z=cz;envg.add(m)};
-sheet_(6000,200,0);if(HD&&!IOS)sheet_(2400,160,.08);mapRoads(found,cz);mapGround(found,cz);mapTrees(found,cz);if(job==mapJob)mapLoad=.9})().catch(()=>{if(job==mapJob)mapLoad=1});
+sheet_(6000,200,0);if(HD&&!IOS)sheet_(2400,160,.08);mapRoads(found,cz);mapGround(found,cz);mapSand(found,cz);mapShore(cz);mapTrees(found,cz);if(job==mapJob)mapLoad=.9})().catch(()=>{if(job==mapJob)mapLoad=1});
 streamCity({job,VectorTile,Pbf,url,loc,la,lo,H,kx,L,ready:()=>fallback.forEach(o=>{free(o);envg.remove(o)})})}catch(e){if(job!=mapJob)return;mapLoad=1;const why=(e&&e.message)||'network';note_('Map unavailable ('+why+'): showing simple scenery');
 if(!hills&&!lite)try{const c=document.createElement('canvas');c.width=c.height=4;const g=c.getContext('2d');g.fillStyle='#83a862';g.fillRect(0,0,4,4);await terrain(job,la,lo,H,kx,cz,L,new THREE.CanvasTexture(c))}catch(x){}}}
 // no explosions near major landmarks: real places, plus wherever the game draws its own versions
@@ -724,8 +724,8 @@ const save=v=>{set(v);show();try{if(key=='x'){localStorage.skySaver=+saver;local
 let x0=null,slid=false;b.onpointerdown=e=>{x0=e.clientX;slid=false};b.onpointerup=e=>{const dx=e.clientX-x0;if(sw&&x0!==null&&M.abs(dx)>20){slid=true;if((dx>0)!=isOn())save((get()+1)%2)}x0=null};
 b.onclick=()=>{if(slid){slid=false;return}save((get()+1)%list.length)};d.append(b)},OO=['On','Off'],head=t=>d.insertAdjacentHTML('beforeend','<p><b>'+t+'</b></p>');
 head('Weather');row('Weather',WX,()=>wsel,v=>wsel=v,'skyWxSel');row('Time',TIMES,()=>tsel,v=>tsel=v,'skyTimeSel');row('Weather effects on flight',OO,()=>fxsel,v=>fxsel=v,'skyFxSel');row('Wet runway and tyre effects',OO,()=>+!wxFx(),v=>{wxFxSet(!v)},'skyWxFx');
-head('Graphics');row('Detailed aircraft',OO,()=>+!fineAir,v=>{fineAir=!v;fineSet()},'skyDetail');row('Aircraft details',OO,()=>+!acDet(),v=>{acDetSet(!v)},'skyAcDet');row('Ultra realistic planes',OO,()=>+!ultra,v=>{ultra=!v;ultraApply()},'skyUltra');for(const[k,l]of FXL)row(l,OO,()=>+!FX[k],v=>{FX[k]=!v},'skyFx_'+k);
-head('Map');row('Detailed airports',OO,()=>+!aptFine,v=>{aptFine=!v;runway()},'skyApt');row('Ground variety',OO,()=>+!grv,v=>{grv=!v},'skyGround');row('Realistic grass',OO,()=>+!hdGrass,v=>{hdGrass=!v;WU.wgr.value=+hdGrass},'skyGrass');row('Realistic water',OO,()=>+!hdWater,v=>{hdWater=!v;WU.whd.value=+hdWater},'skyWater');row('Photo-style buildings',OO,()=>+!WU.wph.value,v=>{WU.wph.value=+!v},'skyPhoto');row('Landmark names',OO,()=>+namesOff,v=>{namesOff=!!v;const g=envg.getObjectByName('places');if(g)g.visible=!v},'skyNames');row('Data saver (next map load)',OO,()=>+!saver,v=>saver=!v,'x');row('Auto data saver on slow internet',OO,()=>+!autoSave,v=>autoSave=!v,'x');
+head('Graphics');row('Blowing sand, leaves and spray',OO,()=>+!dust,v=>{dust=!v},'skyDust');row('Detailed aircraft',OO,()=>+!fineAir,v=>{fineAir=!v;fineSet()},'skyDetail');row('Aircraft details',OO,()=>+!acDet(),v=>{acDetSet(!v)},'skyAcDet');row('Ultra realistic planes',OO,()=>+!ultra,v=>{ultra=!v;ultraApply()},'skyUltra');for(const[k,l]of FXL)row(l,OO,()=>+!FX[k],v=>{FX[k]=!v},'skyFx_'+k);
+head('Map');row('Detailed airports',OO,()=>+!aptFine,v=>{aptFine=!v;runway()},'skyApt');row('Ground variety',OO,()=>+!grv,v=>{grv=!v},'skyGround');row('Realistic grass',OO,()=>+!hdGrass,v=>{hdGrass=!v;WU.wgr.value=+hdGrass},'skyGrass');row('Shoreline waves and foam',OO,()=>+!shore,v=>{shore=!v},'skyShore');row('Realistic water',OO,()=>+!hdWater,v=>{hdWater=!v;WU.whd.value=+hdWater},'skyWater');row('Photo-style buildings',OO,()=>+!WU.wph.value,v=>{WU.wph.value=+!v},'skyPhoto');row('Landmark names',OO,()=>+namesOff,v=>{namesOff=!!v;const g=envg.getObjectByName('places');if(g)g.visible=!v},'skyNames');row('Data saver (next map load)',OO,()=>+!saver,v=>saver=!v,'x');row('Auto data saver on slow internet',OO,()=>+!autoSave,v=>autoSave=!v,'x');
 head('Help and feel');row('Controls',['Throttle left, yoke right','Yoke left, throttle right'],()=>+document.documentElement.classList.contains('swap'),v=>document.documentElement.classList.toggle('swap',!!v),'skySwap');row('Step-by-step guidance',OO,()=>+helpOff,v=>helpOff=!!v,'skyHelpOff');row(navigator.vibrate?'Vibration':'Vibration (not supported on this device)',OO,()=>+vibOff,v=>{vibOff=!!v;buzz(80)},'skyVibOff');
 {const b=document.createElement('button');b.textContent='Privacy and data';b.onclick=()=>privacy(()=>settings(back));d.append(b)}
 {const b=document.createElement('button');b.textContent='About and credits';b.onclick=()=>about(()=>settings(back));d.append(b)}
@@ -745,7 +745,7 @@ secs.forEach((x,i)=>{const p=x.querySelector('p'),b=document.createElement('butt
 addEventListener('resize',()=>setTimeout(fitSet,100))
 function remember(){try{localStorage.skyRW=JSON.stringify(RW);localStorage.skyPlane=A.n;localStorage.skyCam=cam}catch(e){}}
 function menu(){reset();remember();let best=0;try{best=+localStorage.sky||0}catch(e){}
-panel('<h1>LANA’S SKIES</h1><p>The art of flight · version 74<br>'+RW.name+', runway '+RW.n+', '+Math.round(RW.len)+' m<br>Best score: '+best+' / 900</p>',[['Choose plane',()=>hangar()],['Airports',()=>airports([])],['Just fly ▶',quickStart],['Full flight (scored)',walk],['Missions',missions],['Settings',()=>settings(menu)]]);
+panel('<h1>LANA’S SKIES</h1><p>The art of flight · version 76<br>'+RW.name+', runway '+RW.n+', '+Math.round(RW.len)+' m<br>Best score: '+best+' / 900</p>',[['Choose plane',()=>hangar()],['Airports',()=>airports([])],['Just fly ▶',quickStart],['Full flight (scored)',walk],['Missions',missions],['Settings',()=>settings(menu)]]);
 const d=$('panel').lastChild;d.insertAdjacentHTML('beforebegin','<p id="wxline"></p>');liveLine();
 $('panel').insertAdjacentHTML('beforeend','<small>Map: <a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://openmaptiles.org" target="_blank">OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>. Weather: <a href="https://api.met.no" target="_blank">MET Norway</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>, simplified. Airports: OurAirports. Place names: Wikidata. Elevation: AWS Terrain Tiles (Mapzen).</small>');
 d.insertAdjacentHTML('beforebegin','<p><b>'+A.l+'</b><br>'+A.d+'</p>')}
@@ -2179,7 +2179,7 @@ const prevPick=pick;pick=function(i){hidden.length=0;prevPick(i);apply()};
 apply();}
 function mixPower(r){if(A.jet||A.dash||A.vtol)return 1;const e=mix-(.3+.7*M.min(1,r));return M.max(.4,e>0?1-.8*e:1-3*e*e)}
 setInterval(()=>{if(aptNight)aptNight.visible=tod==2||wx==2},500);
-setInterval(()=>{if(gvF)gvF.visible=grv;if(gvL)gvL.visible=grv&&tod==2},500);
+setInterval(()=>{if(shoreM)shoreM.visible=shore;if(sandM)sandM.visible=grv;if(gvF)gvF.visible=grv;if(gvL)gvL.visible=grv&&tod==2},500);
 // ---- aircraft details: nav lights, gear compression, turning wheels ----
 {let on=true;try{on=localStorage.skyAcDet!='1'}catch(e){}
 acDet=()=>on;acDetSet=v=>on=v;
@@ -2231,6 +2231,63 @@ if(on&&!A.vtol&&paved&&(hit||spray)){if(spray)acc=0;for(const side of[-1,1]){con
 if(hit&&!wsnow)for(let i=0;i<(wet?4:14);i++)emit(at,s.v.x*.25+R(4),1+M.random()*2,s.v.z*.25+R(4),0xbfc3c8,1.6*sc,1+M.random(),.6);
 if(spray)emit(at,s.v.x*.45+R(3),2+M.random()*3,s.v.z*.45+R(3),0xdfe8f2,(1+v/35)*sc,.7,.45)}}
 for(const p of pool){if(!p.visible)continue;const d=p.userData;d.t+=h;const k=d.t/d.life;if(k>=1||!on){p.visible=false;continue}p.position.addScaledVector(d.v,h);d.v.multiplyScalar(1-h*1.5);p.scale.setScalar(d.size*(1+k*2.5));p.material.opacity=d.op*(1-k)}}}
+// ---- sand texture, and loose material blown up by rotors and propellers ----
+let dust=true,land=[],sandM=null;try{dust=localStorage.skyDust!='1'}catch(e){}
+const inPoly=(R,x,z)=>{let on=false;for(const r of R)for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[i],[c,d]=r[j];if((b>z)!=(d>z)&&x<(c-a)*(z-b)/(d-b)+a)on=!on}return on};
+function mapSand(found,cz){land=[];const p=[],uv=[],done=new Set(),S_=10;
+for(const l of found)for(const name of['water','landcover'])l(name,(R,q,type)=>{if(type!=3||q.brunnel=='tunnel')return;const kind=name=='water'?'water':q.class=='sand'||q.subclass=='beach'?'sand':/grass|wood|farmland|wetland/.test(q.class)?'green':null;if(!kind)return;
+let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const r of R)for(const[x,z]of r){a=M.min(a,x);b=M.min(b,z);c=M.max(c,x);d=M.max(d,z)}land.push({kind,R,a,b,c,d});if(kind!='sand')return;
+for(let x=M.floor(M.max(a,-3000)/S_)*S_;x<M.min(c,3000);x+=S_)for(let z=M.floor(M.max(b,cz-3000)/S_)*S_;z<M.min(d,cz+3000);z+=S_){const key=x+','+z;if(done.size>6000||done.has(key)||!inPoly(R,x+S_/2,z+S_/2))continue;done.add(key);
+for(const[u,v]of[[0,0],[0,1],[1,0],[1,0],[0,1],[1,1]]){const px=x+u*S_,pz=z+v*S_;p.push(px,groundH(px,pz)-.9,pz);uv.push(px/6,pz/6)}}});
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();
+const t=tex(128,128,c=>{c.fillStyle='#d2bb8b';c.fillRect(0,0,128,128);for(let y=0;y<128;y+=16){c.strokeStyle='rgba(120,95,55,.22)';c.lineWidth=4;c.beginPath();for(let x=0;x<=128;x+=4)c.lineTo(x,y+4*M.sin(x/128*M.PI*4+y));c.stroke()}for(let i=0;i<2600;i++){c.fillStyle=['#a98f62','#eeddb4','#8d774f','#c6ab76'][i%4];c.fillRect(M.random()*128,M.random()*128,.8,.8)}});
+sandM=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:t,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:-6}));sandM.receiveShadow=true;envg.add(sandM)}
+{const cv=document.createElement('canvas');cv.width=cv.height=32;const g=cv.getContext('2d'),r=g.createRadialGradient(16,16,1,16,16,16);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,32,32);const t=new THREE.CanvasTexture(cv);
+const cloud=(n,color,size,op,grav,drag)=>{const a=new Float32Array(n*3).fill(-9999),geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(a,3));const m=new THREE.Points(geo,new THREE.PointsMaterial({color,size,map:t,transparent:true,opacity:op,depthWrite:false}));m.frustumCulled=false;S.add(m);return{m,a,n,grav,drag,i:0,v:new Float32Array(n*3),life:new Float32Array(n)}};
+const K={sand:[cloud(260,0xcdb383,5,.35,1,.9),cloud(260,0xb99a62,.35,.95,9,.3)],green:[cloud(220,0x5f8a2e,.4,.95,4,1.2)],water:[cloud(300,0xe4f1fa,1.6,.45,7,.6)]},all=Object.values(K).flat();
+let surf=null,wait=0;const _fx=fxTick;fxTick=function(tm,dt){_fx(tm,dt);const h=!$('panel').hidden?0:M.min(.05,dt||0),x=s.pos.x,z=s.pos.z,g0=groundH(x,z),agl=s.pos.y-g0,live=['takeoff','taxi','circuit','final','roll'].includes(s.mode);
+if((wait-=h)<=0){wait=.25;surf=null;for(const o of land)if(x>=o.a&&x<=o.c&&z>=o.b&&z<=o.d&&inPoly(o.R,x,z)){surf=o.kind;if(surf=='sand')break}}
+const power=!live||!surf||wsnow?0:A.vtol?M.max(0,1-agl/25):!A.jet&&+$('thr').value>50?M.max(0,1-agl/6):0;
+if(dust&&h&&power>0)for(const c of K[surf]){const wet=surf=='sand'&&rain.visible;for(let k=M.ceil(power*(wet?1:5));k>0;k--){const i=c.i++%c.n,j=i*3,an=M.random()*6.283,back=A.vtol?0:1,rr=back?1+M.random()*2:2+M.random()*5,sp=(5+M.random()*9)*(.4+power);
+const bx=back*-M.sin(s.psi)*6,bz=back*M.cos(s.psi)*6;c.a[j]=x+bx+M.cos(an)*rr;c.a[j+1]=g0-.6;c.a[j+2]=z+bz+M.sin(an)*rr;c.v[j]=M.cos(an)*sp+bx;c.v[j+1]=1+M.random()*4*power;c.v[j+2]=M.sin(an)*sp+bz;c.life[i]=.8+M.random()*1.4}}
+for(const c of all){c.m.visible=dust;if(!dust)continue;for(let i=0;i<c.n;i++){if(c.life[i]<=0)continue;const j=i*3,f=1-h*c.drag;c.life[i]-=h;c.v[j]*=f;c.v[j+2]*=f;c.v[j+1]-=c.grav*h;for(let n=0;n<3;n++)c.a[j+n]+=c.v[j+n]*h;if(c.life[i]<=0)c.a[j+1]=-9999}c.m.geometry.attributes.position.needsUpdate=true}}}
+// ---- shoreline: wet edge, lapping foam and small waves wherever mapped water meets land ----
+let shore=true,shoreM=null;try{shore=localStorage.skyShore!='1'}catch(e){}
+function mapShore(cz){const water=land.filter(o=>o.kind=='water'),wet=(x,z)=>water.some(o=>x>=o.a&&x<=o.c&&z>=o.b&&z<=o.d&&inPoly(o.R,x,z)),p=[],uv=[],near=(x,z)=>M.abs(x)<3000&&M.abs(z-cz)<3000;let count=0;
+for(const o of water)for(const r of o.R){let run=0;for(let i=0;i<r.length;i++){const[ax,az]=r[i],[bx,bz]=r[(i+1)%r.length],len=M.hypot(bx-ax,bz-az);if(!len||!(near(ax,az)||near(bx,bz)))continue;
+const n=M.min(60,M.ceil(len/12));let nx=-(bz-az)/len,nz=(bx-ax)/len;
+for(let k=0;k<n&&count<9000;k++){const q=t=>[ax+(bx-ax)*t/n,az+(bz-az)*t/n],A0=q(k),B0=q(k+1),mx=(A0[0]+B0[0])/2,mz=(A0[1]+B0[1])/2;
+const l=wet(mx+nx*2,mz+nz*2),rt=wet(mx-nx*2,mz-nz*2);if(l==rt)continue;const d=l?1:-1,u0=run+len*k/n,u1=run+len*(k+1)/n;count++;
+const V_=(P0,u,off)=>{const x=P0[0]+nx*d*off,z=P0[1]+nz*d*off;p.push(x,groundH(x,z)-.75,z);uv.push(u,off)};
+V_(A0,u0,-5);V_(A0,u0,10);V_(B0,u1,-5);V_(B0,u1,-5);V_(A0,u0,10);V_(B0,u1,10)}run+=len}}
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+const U=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{t:{value:0},day:{value:1},rough:{value:.3}}]);
+const m=new THREE.ShaderMaterial({uniforms:U,fog:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-10,
+vertexShader:`#include <common>
+#include <fog_pars_vertex>
+#include <logdepthbuf_pars_vertex>
+varying vec2 vU;void main(){vU=uv;vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
+#include <logdepthbuf_vertex>
+#include <fog_vertex>
+}`,fragmentShader:`#include <common>
+#include <fog_pars_fragment>
+#include <logdepthbuf_pars_fragment>
+uniform float t,day,rough;varying vec2 vU;
+float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+void main(){
+#include <logdepthbuf_fragment>
+float d=vU.y,a=vU.x,sw=sin(t*1.1+a*.11+n(vec2(a*.07,t*.2))*3.)*(.5+rough);
+float foam=1.-smoothstep(.3,1.5,abs(d-.6-sw));
+float w=fract((d+t*1.6+n(vec2(a*.09,d*.2))*2.)/4.5);float wave=smoothstep(.72,.9,w)*(1.-smoothstep(.9,1.,w))*step(0.,d)*(1.-d/10.);
+float f=clamp(foam+wave*(.5+rough),0.,1.)*(.55+.45*n(vec2(a*.9,d*1.7-t)));
+float dark=d<0.?smoothstep(-5.,-1.,d)*.5:0.;
+float blue=step(0.,d)*.45*(1.-smoothstep(2.,10.,d));
+vec3 col=mix(d<0.?vec3(.16,.13,.08):vec3(.03,.2,.28),vec3(.95,.98,1.),f)*day;
+gl_FragColor=vec4(col,max(max(dark,blue),f*.95));
+#include <fog_fragment>
+}`});
+shoreM=new THREE.Mesh(g,m);shoreM.visible=shore;shoreM.onBeforeRender=()=>{const u=m.uniforms;u.t.value=performance.now()/1000%3600;u.day.value=tod==2?.25:1;u.rough.value=M.min(1,M.hypot(WIND.x,WIND.z)/10)};envg.add(shoreM)}
 function ultraApply(){uDay.value=tod==2?.12:1;const done=new Set();
 const set=inside=>o=>{for(const m of[].concat(o.material||[])){if(done.has(m))continue;done.add(m);
  if(!m.isMeshPhongMaterial||m.userData.wet)continue;const want=ultra?(inside?'in':'out'):'';if((m.userData.ultra||'')==want)continue;
