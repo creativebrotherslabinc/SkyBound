@@ -391,12 +391,12 @@ const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THR
 m.onBeforeRender=(r,sc,cam)=>{m.position.copy(cam.position);m.updateMatrixWorld();m.material.color.copy(S.fog.color);m.material.colorWrite=m.material.depthWrite=S.fog.far>3000};
 skyline=m;S.add(m)}
 // water: ripples, sky reflection and sun glint, painted only where the ground is water-blue
-const WU={wt:{value:0},wsky:{value:new THREE.Color(.6,.75,.9)},wsun:{value:new V3(.5,.45,-.74)},wglint:{value:new THREE.Color(1,.9,.7)},wlit:{value:1},wsn:{value:0},whd:{value:0},wref:{value:null},wmat:{value:new THREE.Matrix4()},wgr:{value:0},wpl:{value:new THREE.Vector4()},wr:{value:Array.from({length:12},()=>new THREE.Vector4())},wdv:{value:new THREE.Vector2(.92,.4)},wsp:{value:0},wph:{value:0},wnt:{value:0}};try{WU.wph.value=+(localStorage.skyPhoto=='0')}catch(e){}
+const WU={wt:{value:0},wsky:{value:new THREE.Color(.6,.75,.9)},wsun:{value:new V3(.5,.45,-.74)},wglint:{value:new THREE.Color(1,.9,.7)},wlit:{value:1},wsn:{value:0},whd:{value:0},wref:{value:null},wmat:{value:new THREE.Matrix4()},wgr:{value:0},wpl:{value:new THREE.Vector4()},wr:{value:Array.from({length:12},()=>new THREE.Vector4())},wdv:{value:new THREE.Vector2(.92,.4)},wsp:{value:0},wcs:{value:0},wph:{value:0},wnt:{value:0}};try{WU.wph.value=+(localStorage.skyPhoto=='0')}catch(e){}
 let hdGrass=false;try{hdGrass=localStorage.skyGrass=='0'}catch(e){}WU.wgr.value=+hdGrass;
 let hdWater=false;try{hdWater=localStorage.skyWater=='0'}catch(e){}WU.whd.value=+hdWater;
 const wetShader=sh=>{Object.assign(sh.uniforms,WU);
 sh.vertexShader='varying vec3 wpos;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nwpos=(modelMatrix*vec4(transformed,1.)).xyz;\nwny=normalize(mat3(modelMatrix)*objectNormal).y;');sh.vertexShader='varying float wny;\n'+sh.vertexShader;
-sh.fragmentShader='uniform sampler2D wref;uniform mat4 wmat;uniform float wsn,whd,wgr;uniform vec4 wpl,wr[12];uniform vec2 wdv;uniform float wsp;varying float wny;uniform float wt,wlit;float wh(vec2 p){p=mod(p,289.);return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y);}uniform vec3 wsky,wsun,wglint;varying vec3 wpos;\n'+sh.fragmentShader
+sh.fragmentShader='uniform sampler2D wref;uniform mat4 wmat;uniform float wsn,whd,wgr;uniform vec4 wpl,wr[12];uniform vec2 wdv;uniform float wsp,wcs;varying float wny;uniform float wt,wlit;float wh(vec2 p){p=mod(p,289.);return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y);}uniform vec3 wsky,wsun,wglint;varying vec3 wpos;\n'+sh.fragmentShader
 .replace('#include <color_fragment>','#include <color_fragment>\nfloat wm=1.-smoothstep(.03,.09,min(distance(diffuseColor.rgb,vec3(.184,.498,.71)),distance(diffuseColor.rgb,vec3(.122,.525,.788))));\nfloat sl=dot(diffuseColor.rgb,vec3(.3,.6,.1)),sp=sin(wpos.x*.13+sin(wpos.z*.071)*2.)*sin(wpos.z*.11+sin(wpos.x*.047)*2.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.91,.95),wsn*(1.-wm)*smoothstep(.5,.9,wny)*clamp(mix(.4,.9,smoothstep(.1,.45,sl))+sp*.12,0.,1.));')
 .replace('#include <fog_fragment>',`if(wm>0.&&whd>.5){vec3 V=cameraPosition-wpos;float D=length(V);V/=D;vec2 q=wpos.xz;float t=mod(wt,600.);
 float amp=.55+wsp*.09,hh=0.,L=23.,wa=atan(wdv.y,wdv.x);vec2 g=vec2(0.);
@@ -420,6 +420,7 @@ float fine=wn(q*vec2(9.,4.))*.5+wn(q.yx*vec2(11.,5.)+17.)*.5,tuft=wn(q*1.3),patc
 float wash=0.;for(int i=0;i<12;i++){if(wr[i].z<=0.)continue;vec2 dq=q-wr[i].xy;float r=length(dq)/wr[i].w;wash+=wr[i].z*exp(-r*r)*(wn(vec2(atan(dq.y,dq.x)*5.,r*3.-t*7.))-.5);}
 float k=1.+((fine-.5)*.6*far+(tuft-.5)*.3*far+(patchy-.5)*.22+(wn(q*.08-wdv*t*.38)-.5)*.07+wash*.25)*gr;
 gl_FragColor.rgb*=k*mix(vec3(1.),vec3(1.12,1.03,.8),smoothstep(.5,.85,wn(q*.31))*gr*.6);}}
+if(wcs>0.){vec2 p=wpos.xz-wdv*mod(wt,600.)*(4.+wsp);float cs=sin(p.x*.0071+sin(p.y*.0043)*2.)+sin(p.y*.0083+sin(p.x*.0037)*2.3)+.5*sin((p.x+p.y)*.017);gl_FragColor.rgb*=1.-.3*wcs*smoothstep(.35,1.5,cs);}
 #include <fog_fragment>`)};
 // mirror view for the water: the scene seen from below the surface, at low resolution, every other frame
 let mirRT=null,mirN=0;const mirCam=new THREE.PerspectiveCamera(),mirBlank=new THREE.DataTexture(new Uint8Array(4),1,1,THREE.RGBAFormat);mirBlank.needsUpdate=true;WU.wref.value=mirBlank;
@@ -685,6 +686,7 @@ head('Help and feel');row('Controls',['Throttle left, yoke right','Yoke left, th
 {const b=document.createElement('button');b.textContent='Privacy and data';b.onclick=()=>privacy(()=>settings(back));d.append(b)}
 {const b=document.createElement('button');b.textContent='About and credits';b.onclick=()=>about(()=>settings(back));d.append(b)}
 head('Warnings');row('Practice mode',['Off','On'],()=>+faultsOn,v=>faultsOn=!!v,'skyFaults');row('Random failure mode',['Off','On'],()=>+randomFail,v=>randomFail=!!v,'skyRandom');{const b=document.createElement('button');b.textContent='This plane’s warnings';b.onclick=()=>warnBook(()=>settings(back));d.append(b)}
+head('Effects');for(const[k,l]of FXL)row(l,OO,()=>+!FX[k],v=>{FX[k]=!v},'skyFx_'+k);
 head('Sound');row('All sound',OO,()=>+muted,v=>muted=!!v,'skyMute');row('Engine and effects',OO,()=>+sfxOff,v=>sfxOff=!!v,'skySfx');row('Voice callouts',OO,()=>+voxOff,v=>{voxOff=!!v;if(v&&window.speechSynthesis)speechSynthesis.cancel()},'skyVox');
 let sec;for(const e of[...d.children]){if(e.tagName=='P'){sec=document.createElement('section');d.append(sec)}sec.append(e)}
 const slide=(label,get,set,key,test)=>{const w=document.createElement('label'),t=document.createElement('span'),r=document.createElement('input'),show=()=>t.textContent=label+': '+Math.round(get()*100)+'%';w.className='vol';r.type='range';r.min=0;r.max=100;r.step=5;r.value=get()*100;r.oninput=()=>{set(r.value/100);show();try{localStorage[key]=get()}catch(e){}};r.onchange=()=>{audio();if(!muted)test()};show();w.append(t,r);d.append(w)};
@@ -700,7 +702,7 @@ secs.forEach((x,i)=>{const p=x.querySelector('p'),b=document.createElement('butt
 addEventListener('resize',()=>setTimeout(fitSet,100))
 function remember(){try{localStorage.skyRW=JSON.stringify(RW);localStorage.skyPlane=A.n;localStorage.skyCam=cam}catch(e){}}
 function menu(){reset();remember();let best=0;try{best=+localStorage.sky||0}catch(e){}
-panel('<h1>LANA’S SKIES</h1><p>The art of flight · version 63<br>'+RW.name+', runway '+RW.n+', '+Math.round(RW.len)+' m<br>Best score: '+best+' / 900</p>',[['Choose plane',()=>hangar()],['Airports',()=>airports([])],['Just fly ▶',quickStart],['Full flight (scored)',walk],['Missions',missions],['Settings',()=>settings(menu)]]);
+panel('<h1>LANA’S SKIES</h1><p>The art of flight · version 64<br>'+RW.name+', runway '+RW.n+', '+Math.round(RW.len)+' m<br>Best score: '+best+' / 900</p>',[['Choose plane',()=>hangar()],['Airports',()=>airports([])],['Just fly ▶',quickStart],['Full flight (scored)',walk],['Missions',missions],['Settings',()=>settings(menu)]]);
 const d=$('panel').lastChild;d.insertAdjacentHTML('beforebegin','<p id="wxline"></p>');liveLine();
 $('panel').insertAdjacentHTML('beforeend','<small>Map: <a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://openmaptiles.org" target="_blank">OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>. Weather: <a href="https://api.met.no" target="_blank">MET Norway</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>, simplified. Airports: OurAirports. Place names: Wikidata. Elevation: AWS Terrain Tiles (Mapzen).</small>');
 d.insertAdjacentHTML('beforebegin','<p><b>'+A.l+'</b><br>'+A.d+'</p>')}
@@ -1530,7 +1532,7 @@ const fov=inside?(C.aspect<1?(fullV?96:86):C.aspect>1.9?64:70):(C.aspect<.7?74:6
 if(inside){const tx=M.tan(fov*M.PI/360)*C.aspect;cab.scale.set(M.max(1.12,M.min(1.6,tx/.75)),family()=='regional'?1.04:1.28,1)}
 if(inside){const ease=M.min(1,dt*12),go=(o,p,v)=>o[p]+=(v-o[p])*ease,wh=stk.userData.wheel;if(wh){go(wh.rotation,'z',-keys.x*.8);go(stk.position,'z',-.66+keys.y*.045)}else{go(stk.rotation,'z',-keys.x*.35);go(stk.rotation,'x',keys.y*.3)}for(const g of levers){const n=D.levers.length,q=g.userData.q,t=q==0?$('thr').value/100:q==n-1?mix:1;if(A.quad)go(g.rotation,'x',.55-t*1.1);else go(g.position,'z',-.74-t*.08)}
 const gl=cab.userData.gear,fh=cab.userData.flap;if(gl){go(gl.arm.rotation,'x',gear?.6:-.6);const col=gearK==1?0x2fe06a:gearK==0?0x222522:0xff3b30;const unsafe=AL('GEAR_UNSAFE')||AL('GEAR_CONFIG')&&(!gear||gearK<1);gl.lts.children.forEach(l=>l.material.color.setHex(unsafe?(blink()?0xff3b30:0x40100c):col))}if(fh)go(fh.position,'z',flaps/(A.f.length-1)*.1-.05);if(frame++%3==0)screens()}
-instTick(t,dt);fxTick(t,dt);weather(dt);crashFx(dt);const gs=M.atan2(s.pos.y,M.max(1,s.pos.z-300))*57.3;papi.forEach((p,i)=>{const col=gs>2.5+i*.33?0xffffff:0xff1a1a;p.color.setHex(col);p.emissive.setHex(col)});guide(t);draw();keepAboveGround();contrails();grassTick();if(hdWater)mirrorPass();R.render(S,C);requestAnimationFrame(loop)}
+instTick(t,dt);fxTick(t,dt);weather(dt);crashFx(dt);const gs=M.atan2(s.pos.y,M.max(1,s.pos.z-300))*57.3;papi.forEach((p,i)=>{const col=gs>2.5+i*.33?0xffffff:0xff1a1a;p.color.setHex(col);p.emissive.setHex(col)});guide(t);draw();keepAboveGround();contrails();grassTick();extras(dt,t);if(hdWater)mirrorPass();R.render(S,C);requestAnimationFrame(loop)}
 // ---- alert and flight-stage animation, matched to each plane's warning profile ----
 const calm=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 const AL=c=>!!W_.on[c],blink=()=>calm||(performance.now()/420|0)%2==0;
@@ -1713,7 +1715,7 @@ const hv=new THREE.Group();body.add(hv);hv.visible=false;const tilts=[],rotors=[
  for(const d of[-1,1]){const l=ball(.08,d<0?0xff2222:0x22ff66,d*5.65,2.14,.2,hv);l.material.emissive.set(d<0?0xaa0000:0x00aa33)}}
 // each aircraft wears its own livery on the shared airframe
 const paint=[];hv.traverse(o=>{if(o.material&&o.material.color){const h=o.material.color.getHex(),k=h==0x0f8f8c?0:h==0xf28c28?1:-1;if(k>=0){o.material=o.material.clone();paint.push([o.material,k])}}});
-washList=()=>V()?rotors:props;
+washList=()=>V()?rotors:props;setTimeout(()=>V_=V);
 const _pick=pick;pick=function(i){const was=V();_pick(i);if(V()){const two=A.pax==1;for(const[m,k]of paint)m.color.setHex((two?[0x6a3fb5,0xffd23f]:[0x0f8f8c,0xf28c28])[k]);hv.scale.x=(A.span||11.2)/11.2;A.gear=0;body.children.forEach(o=>o.visible=o===hv);xl.visible=false;mfdPage=0}else{hv.visible=false;if(was){hullKey='';cam=cam}}document.body.classList.toggle('vtol',V());padSync();if(!V()){vui(false)}};
 // ---- on-screen controls: two side sticks ----
 document.head.insertAdjacentHTML('beforeend',`<style>body.vtol #pwr,body.vtol #mix,body.vtol #flap,body.vtol #yoke,body.vtol .ped,body.vtol #trim,body.vtol #gload{display:none!important}
@@ -2067,5 +2069,35 @@ const set=inside=>o=>{for(const m of[].concat(o.material||[])){if(done.has(m))co
  m.specular.setHex(want?(inside?0x222222:0x777777):sp);m.needsUpdate=true}};
 cab.traverse(set(true));P.traverse(set(false))}
 setInterval(ultraApply,700);ultraApply();
+// ---- optional effects, each with its own switch ----
+const FXL=[['air','Atmosphere and sun glare'],['cloud','Cloud shadows'],['shake','Camera shake'],['sound','Richer sound'],['drops','Rain on windscreen'],['auto','Auto performance']],FX={};
+for(const[k]of FXL){FX[k]=true;try{FX[k]=localStorage['skyFx_'+k]!='1'}catch(e){}}
+const layer_=()=>{const e=document.createElement('canvas');e.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none';$('g').after(e);return e};
+let dropC=null,glareC=null,fogBase=null,fogSet=null,snd=null,pft=0,fn=0,good=0,level=0,prBase=0,prSet=0,lastVy=0,bump=0,dropT=0;const rdrops=[],sunV=new V3();
+function extras(dt,t){const now=performance.now(),flying_=!['menu','end','crash'].includes(s.mode)&&$('panel').hidden,sp=flying_?s.v.length():0,night=tod==2,inCk=cam==1&&flying_,wsp=M.min(12,M.hypot(WIND.x,WIND.z));
+// atmosphere
+const f=S.fog,cur=[f.near,f.far,f.color.getHex()].join();if(cur!==fogSet)fogBase=[f.near,f.far,f.color.getHex()];
+f.near=fogBase[0];f.far=fogBase[1];f.color.setHex(fogBase[2]);if(FX.air){f.near*=.55;f.far*=.92;if(!night)f.color.lerp(new THREE.Color(/dawn|dusk|sunset|sunrise|evening/i.test(TIMES[tod])?0xf2b27a:0x9fc4ee),.28)}fogSet=[f.near,f.far,f.color.getHex()].join();
+if(!glareC){glareC=document.createElement('div');glareC.style.cssText='position:fixed;width:70vmax;height:70vmax;margin:-35vmax;border-radius:50%;pointer-events:none;background:radial-gradient(#fff8 0,#ffe3a044 12%,#ffd08000 60%)';$('g').after(glareC)}
+sunV.copy(WU.wsun.value).multiplyScalar(1000).add(C.position);C.updateMatrixWorld();sunV.project(C);
+const glare=FX.air&&!night&&!wx&&level<2&&sunV.z<1&&M.abs(sunV.x)<1.3&&M.abs(sunV.y)<1.3;glareC.hidden=!glare;if(glare){glareC.style.left=(sunV.x+1)*50+'%';glareC.style.top=(1-sunV.y)*50+'%'}
+WU.wcs.value=FX.cloud&&!night?1:0;
+// camera shake: gusts, speed and touchdown
+const agl_=s.pos.y-groundH(s.pos.x,s.pos.z);if(flying_&&lastVy<-1&&s.vy>-.3&&agl_<4)bump=M.min(1,-lastVy/4);lastVy=s.vy;bump*=M.exp(-(dt||0)*5);
+if(FX.shake&&flying_){const a=(M.min(1,sp/90)*.0025+(agl_>3?wsp*.00035:0))*(.6+.4*M.sin(now*.0013))+bump*.02;C.rotateX((M.sin(now*.047)+M.sin(now*.083))*a*.5);C.rotateZ(M.sin(now*.031)*a*.6)}
+// sound: rushing air and rotor thump
+if(au&&!snd&&FX.sound){const c=au.c,buf=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=M.random()*2-1;
+const n=c.createBufferSource(),fil=c.createBiquadFilter(),air=c.createGain(),o=c.createOscillator(),rot=c.createGain();n.buffer=buf;n.loop=true;fil.type='lowpass';air.gain.value=rot.gain.value=0;n.connect(fil);fil.connect(air);air.connect(au.fxBus);o.type='triangle';o.connect(rot);rot.connect(au.fxBus);n.start();o.start();snd={fil,air,o,rot}}
+if(snd){const on=FX.sound&&flying_&&!muted&&!sfxOff,at=au.c.currentTime,v=V_();snd.air.gain.setTargetAtTime(on?M.min(.22,(sp/110)**2*.22+wsp*.004)*(inCk?.55:1):0,at,.15);snd.fil.frequency.setTargetAtTime((300+sp*18)*(inCk?.45:1),at,.15);
+snd.o.frequency.setTargetAtTime(48+M.min(40,M.abs(s.vy)*6+sp*.2),at,.1);snd.rot.gain.setTargetAtTime(on&&v?(inCk?.025:.05)*(1+.6*M.sin(now*.07)):0,at,.02)}
+// rain on the windscreen
+const wet=FX.drops&&inCk&&rain.visible&&!wsnow&&level<2;if(wet&&!dropC)dropC=layer_();if(dropC){dropC.hidden=!wet;if(wet&&now-dropT>40){dropT=now;const W=dropC.width=innerWidth,H=dropC.height=innerHeight,g=dropC.getContext('2d');
+if(rdrops.length<70)rdrops.push([M.random()*W,M.random()*H*.65,1.5+M.random()*3]);g.strokeStyle='#d8ecff88';g.fillStyle='#d8ecff55';g.lineCap='round';
+rdrops.forEach(d=>{const dx=(d[0]-W/2)/W,dy=(d[1]-H*.45)/H,len=sp*.5;d[0]+=dx*sp*.5;d[1]+=dy*sp*.5+d[2]*.3;g.lineWidth=d[2];g.beginPath();g.moveTo(d[0],d[1]);g.lineTo(d[0]-dx*len,d[1]-dy*len);g.stroke();g.beginPath();g.arc(d[0],d[1],d[2],0,7);g.fill();if(d[0]<0||d[0]>W||d[1]<0||d[1]>H*.7||M.random()<.015){d[0]=M.random()*W;d[1]=M.random()*H*.65}})}}
+// auto performance: lower the resolution when frames drop
+if(R.getPixelRatio()!==prSet){prBase=R.getPixelRatio();prSet=prBase;level=0}
+if(pft&&now-pft<200){fn++;good+=now-pft}pft=now;if(fn>=120){const avg=good/fn;fn=good=0;if(FX.auto&&avg>28&&level<2)level++;else if(avg<18&&level>0)level--}
+if(!FX.auto)level=0;const want=prBase*[1,.82,.66][level];if(R.getPixelRatio()!==want){R.setPixelRatio(want);R.setSize(innerWidth,innerHeight,false);prSet=R.getPixelRatio()}}
+let V_=()=>false;
 menu();requestAnimationFrame(loop);
 </script></body></html>
