@@ -338,24 +338,71 @@ const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THR
 m.onBeforeRender=(r,sc,cam)=>{m.position.copy(cam.position);m.updateMatrixWorld();m.material.color.copy(S.fog.color);m.material.colorWrite=m.material.depthWrite=S.fog.far>3000};
 skyline=m;S.add(m)}
 // water: ripples, sky reflection and sun glint, painted only where the ground is water-blue
-const WU={wt:{value:0},wsky:{value:new THREE.Color(.6,.75,.9)},wsun:{value:new V3(.5,.45,-.74)},wglint:{value:new THREE.Color(1,.9,.7)},wlit:{value:1},wsn:{value:0},whd:{value:0}};
+const WU={wt:{value:0},wsky:{value:new THREE.Color(.6,.75,.9)},wsun:{value:new V3(.5,.45,-.74)},wglint:{value:new THREE.Color(1,.9,.7)},wlit:{value:1},wsn:{value:0},whd:{value:0},wref:{value:null},wmat:{value:new THREE.Matrix4()},wgr:{value:0},wpl:{value:new THREE.Vector4()}};
+let hdGrass=false;try{hdGrass=localStorage.skyGrass=='0'}catch(e){}WU.wgr.value=+hdGrass;
 let hdWater=false;try{hdWater=localStorage.skyWater=='0'}catch(e){}WU.whd.value=+hdWater;
 const wetShader=sh=>{Object.assign(sh.uniforms,WU);
 sh.vertexShader='varying vec3 wpos;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nwpos=(modelMatrix*vec4(transformed,1.)).xyz;\nwny=normalize(mat3(modelMatrix)*objectNormal).y;');sh.vertexShader='varying float wny;\n'+sh.vertexShader;
-sh.fragmentShader='uniform float wsn,whd;varying float wny;uniform float wt,wlit;float wh(vec2 p){p=mod(p,289.);return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y);}uniform vec3 wsky,wsun,wglint;varying vec3 wpos;\n'+sh.fragmentShader
+sh.fragmentShader='uniform sampler2D wref;uniform mat4 wmat;uniform float wsn,whd,wgr;uniform vec4 wpl;varying float wny;uniform float wt,wlit;float wh(vec2 p){p=mod(p,289.);return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y);}uniform vec3 wsky,wsun,wglint;varying vec3 wpos;\n'+sh.fragmentShader
 .replace('#include <color_fragment>','#include <color_fragment>\nfloat wm=1.-smoothstep(.03,.09,min(distance(diffuseColor.rgb,vec3(.184,.498,.71)),distance(diffuseColor.rgb,vec3(.122,.525,.788))));\nfloat sl=dot(diffuseColor.rgb,vec3(.3,.6,.1)),sp=sin(wpos.x*.13+sin(wpos.z*.071)*2.)*sin(wpos.z*.11+sin(wpos.x*.047)*2.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.91,.95),wsn*(1.-wm)*smoothstep(.5,.9,wny)*clamp(mix(.4,.9,smoothstep(.1,.45,sl))+sp*.12,0.,1.));')
 .replace('#include <fog_fragment>',`if(wm>0.&&whd>.5){vec3 V=cameraPosition-wpos;float D=length(V);V/=D;vec2 q=wpos.xz;float t=mod(wt,600.);
 #define WH(p) (wn((p)*.045+vec2(t*.12,t*.07))*1.6+wn((p)*.17-vec2(t*.22,-t*.15))*.55+wn((p)*.61+vec2(-t*.5,t*.4))*.18)
-float h0=WH(q);vec2 g=vec2(WH(q+vec2(.8,0.))-h0,WH(q+vec2(0.,.8))-h0)/.8;g*=1.6/(1.+D/420.);
+float h0=WH(q);vec2 g=vec2(WH(q+vec2(.8,0.))-h0,WH(q+vec2(0.,.8))-h0)/.8;g*=.22/(1.+D/300.);
 vec3 n=normalize(vec3(-g.x,1.,-g.y));vec3 r=reflect(-V,n);r.y=abs(r.y);
 vec3 sky=mix(wsky*1.18,wsky*vec3(.42,.58,.9),sqrt(r.y));
 float cl=smoothstep(.5,.82,wn(r.xz/(r.y+.18)*2.2+t*.004)*.7+wn(r.xz/(r.y+.18)*6.)*.3);sky=mix(sky,vec3(.93,.95,.98)*wlit,cl*.5);
+vec4 pr=wmat*vec4(wpos,1.);vec4 rf=texture2D(wref,clamp(pr.xy/pr.w+g*.22,.002,.998));sky=mix(sky,rf.rgb,rf.a);
 float F=.02+.98*pow(1.-max(dot(n,V),0.),5.);
 float deep=wn(q*.004);vec3 body=mix(vec3(.008,.07,.12),vec3(.02,.14,.16),deep)*wlit;
 float s1=max(dot(r,wsun),0.);
-vec3 w=mix(body,sky,clamp(F+.1,0.,.94))+wglint*(pow(s1,500.)*3.+pow(s1,50.)*.22)*wlit;
+vec3 w=mix(body,sky,clamp(F+.4,0.,.92))+wglint*(pow(s1,500.)*3.+pow(s1,50.)*.22)*wlit;
 gl_FragColor.rgb=mix(gl_FragColor.rgb,w,wm);}
+if(wgr>0.&&wm<=0.&&wny>.8&&wsn<.5){vec3 c=diffuseColor.rgb;float gr=smoothstep(1.06,1.18,c.g/max(c.r,.01))*smoothstep(1.15,1.35,c.g/max(c.b,.01));
+if(gr>0.){vec2 q=wpos.xz;float t=mod(wt,600.),far=1./(1.+length(cameraPosition-wpos)/70.);
+float fine=wn(q*vec2(9.,4.))*.5+wn(q.yx*vec2(11.,5.)+17.)*.5,tuft=wn(q*1.3),patchy=wn(q*.12);
+vec2 dq=q-wpl.xz;float r=length(dq),wash=wpl.w*exp(-r/14.)*(wn(vec2(atan(dq.y,dq.x)*12.,r*.7-t*7.))-.5);
+float k=1.+((fine-.5)*.6*far+(tuft-.5)*.3*far+(patchy-.5)*.22+(wn(q*.08-vec2(t*.35,t*.15))-.5)*.07+wash*.25)*gr;
+gl_FragColor.rgb*=k*mix(vec3(1.),vec3(1.12,1.03,.8),smoothstep(.5,.85,wn(q*.31))*gr*.6);}}
 #include <fog_fragment>`)};
+// mirror view for the water: the scene seen from below the surface, at low resolution, every other frame
+let mirRT=null,mirN=0;const mirCam=new THREE.PerspectiveCamera(),mirBlank=new THREE.DataTexture(new Uint8Array(4),1,1,THREE.RGBAFormat);mirBlank.needsUpdate=true;WU.wref.value=mirBlank;
+function mirrorPass(){if(mirN++%2)return;C.updateMatrixWorld();const e=new THREE.Vector3().setFromMatrixPosition(C.matrixWorld);if(e.y<.5){WU.wref.value=mirBlank;return}
+const w=Math.max(256,innerWidth*.6|0),h=Math.max(256,innerHeight*.6|0);if(!mirRT)mirRT=new THREE.WebGLRenderTarget(w,h);else if(mirRT.width!=w||mirRT.height!=h)mirRT.setSize(w,h);
+const d=C.getWorldDirection(new THREE.Vector3()),q=C.getWorldQuaternion(new THREE.Quaternion()),up=new THREE.Vector3(0,1,0).applyQuaternion(q);d.y=-d.y;up.y=-up.y;
+mirCam.position.set(e.x,-e.y,e.z);mirCam.up.copy(up);mirCam.lookAt(d.add(mirCam.position));mirCam.far=C.far;mirCam.updateMatrixWorld();mirCam.projectionMatrix.copy(C.projectionMatrix);
+WU.wmat.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(mirCam.projectionMatrix).multiply(mirCam.matrixWorldInverse);
+const pl=new THREE.Plane(new THREE.Vector3(0,1,0),-.05).applyMatrix4(mirCam.matrixWorldInverse),c=new THREE.Vector4(pl.normal.x,pl.normal.y,pl.normal.z,pl.constant),m=mirCam.projectionMatrix.elements,
+k=new THREE.Vector4((Math.sign(c.x)+m[8])/m[0],(Math.sign(c.y)+m[9])/m[5],-1,(1+m[10])/m[14]);c.multiplyScalar(2/c.dot(k));m[2]=c.x;m[6]=c.y;m[10]=c.z+1;m[14]=c.w;
+const alpha=R.getClearAlpha(),sh=R.shadowMap.autoUpdate;WU.wref.value=mirBlank;WU.whd.value=0;R.shadowMap.autoUpdate=false;R.setClearAlpha(0);R.setRenderTarget(mirRT);R.clear();R.render(S,mirCam);
+R.setRenderTarget(null);R.setClearAlpha(alpha);R.shadowMap.autoUpdate=sh;WU.whd.value=1;WU.wref.value=mirRT.texture}
+// 3D grass around the aircraft when it is low; a small top-down picture keeps it off runways, roads and water
+let grass=null;function makeGrass(){const N=IOS?8000:11000,S_=28,g=new THREE.InstancedBufferGeometry(),v=[],o=new Float32Array(N*4);
+for(let b=0;b<4;b++){const a=b*1.72+.3,cs=Math.cos(a),sn=Math.sin(a),d=.03+b*.035,t=[1,.8,.92,.68][b],
+P_=(u,side)=>{const out=d+.28*t*u*u,wd=.032*(1-u*u*.75)*side;return[cs*out-sn*wd,u*t,sn*out+cs*wd]},A_=P_(0,-1),B_=P_(0,1),C_=P_(.55,-1),D_=P_(.55,1),T_=P_(1,0);v.push(...A_,...B_,...D_,...A_,...D_,...C_,...C_,...D_,...T_)}
+g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));for(let i=0;i<N*4;i++)o[i]=Math.random();g.setAttribute('off',new THREE.InstancedBufferAttribute(o,4));g.instanceCount=N;
+const rt=new THREE.WebGLRenderTarget(384,384),cam=new THREE.OrthographicCamera(-64,64,64,-64,1,400);cam.up.set(0,0,-1);
+const U={mask:{value:rt.texture},mc:{value:new THREE.Vector2()},c:{value:new THREE.Vector3()},gt:{value:0},wd:{value:new THREE.Vector3(.92,.4,1)},sl:{value:new THREE.Vector2()},wt:WU.wt,wpl:WU.wpl,wlit:WU.wlit};
+const layer=(geo,sz,rin,rout,wide)=>{const m=new THREE.ShaderMaterial({uniforms:Object.assign({sz:{value:sz},rin:{value:new THREE.Vector2(rin,rin+4)},rout:{value:new THREE.Vector2(rout-10,rout)},wide:{value:wide}},U),side:THREE.DoubleSide,vertexShader:`attribute vec4 off;uniform sampler2D mask;uniform vec2 mc,sl,rin,rout;uniform float sz,wide;uniform vec3 c,wd;uniform float gt;uniform vec4 wpl;varying float h,shade;varying vec3 base;
+void main(){vec2 q=c.xz+mod(off.xy*sz-c.xz,sz)-sz*.5;vec3 k=texture2D(mask,vec2((q.x-mc.x)/128.+.5,(mc.y-q.y)/128.+.5)).rgb;
+float keep=step(k.r*1.05,k.g)*step(k.b*1.15,k.g)*smoothstep(rin.x,rin.y,length(q-c.xz))*(1.-smoothstep(rout.x,rout.y,length(q-c.xz)));
+float clump=sin(q.x*.9+sin(q.y*.6)*2.)*sin(q.y*.8+sin(q.x*.5)*2.);float H=(.2+off.z*.18+clump*.07)*keep,t=gt;h=position.y;
+vec2 dr=wd.xy,sd=vec2(-dr.y,dr.x);float along=dot(q,dr),across=dot(q,sd);
+float wave=sin(along*.55-t*4.6+sin(across*.22+t*.7)*2.2)*.5+.5;float gust=wave*wave*(.75+.25*sin(along*.11-t*1.3+across*.07));
+vec2 bend=dr*(.06+1.15*gust)*wd.z+sd*sin(t*9.+off.w*31.)*(.07+.16*gust);
+vec2 d=q-wpl.xz;float r=length(d)+.001,w=wpl.w*exp(-r/14.);bend+=d/r*w*(1.+.35*sin(t*13.+off.w*40.));
+float bl=min(length(bend),1.4);bend*=bl/max(length(bend),.001);
+float ca=cos(off.w*6.283),sa=sin(off.w*6.283);vec3 p=vec3((position.x*ca-position.z*sa)*keep*wide,0.,(position.x*sa+position.z*ca)*keep*wide);p.xz+=q+bend*H*h*h;p.y=c.y+dot(q-c.xz,sl)-.03+H*h*(1.-.35*bl*h);
+shade=.86+off.w*.18+gust*.34*h+clump*.08;base=k*mix(vec3(1.),vec3(1.18,1.04,.75),step(.82,off.z)*.7+max(clump,0.)*.25);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+fragmentShader:`varying float h,shade;varying vec3 base;void main(){gl_FragColor=vec4(base*mix(vec3(.88),vec3(1.38,1.42,1.12),h)*shade,1.);}`});
+const o_=new THREE.Mesh(geo,m);o_.frustumCulled=false;return o_};
+const fg=new THREE.InstancedBufferGeometry(),M_=IOS?12000:18000,fo=new Float32Array(M_*4);for(let i=0;i<fo.length;i++)fo[i]=Math.random();
+fg.setAttribute('position',new THREE.Float32BufferAttribute([-.03,0,0,.03,0,0,.1,1,.05,.1,0,.08,.14,0,.12,0,.85,.16],3));fg.setAttribute('off',new THREE.InstancedBufferAttribute(fo,4));fg.instanceCount=M_;
+const mesh_=new THREE.Group();mesh_.add(layer(g,28,-5,18,.7),layer(fg,90,9,44,1.3));S.add(mesh_);return{mesh:mesh_,U,rt,cam,at:new THREE.Vector2(1e9,1e9),when:0}}
+function grassTick(){const x=s.pos.x,z=s.pos.z,h0=groundH(x,z),agl=s.pos.y-h0;WU.wpl.value.set(x,s.pos.y,z,hdGrass?Math.max(0,Math.min(1,1-agl/30)):0);
+const on=hdGrass&&agl<60&&!wsnow,cx=(x+C.position.x)/2,cz=(z+C.position.z)/2;if(!on){if(grass)grass.mesh.visible=false;return}if(!grass)grass=makeGrass();const G=grass;G.mesh.visible=true;G.U.c.value.set(cx,groundH(cx,cz),cz);const wl=Math.hypot(WIND.x,WIND.z);G.U.gt.value=performance.now()/1000%600;if(wl>.1)G.U.wd.value.set(WIND.x/wl,WIND.z/wl,Math.min(1.35,.85+wl/10));G.U.sl.value.set((groundH(cx+10,cz)-groundH(cx,cz))/10,(groundH(cx,cz+10)-groundH(cx,cz))/10);
+const now=performance.now();if(Math.hypot(x-G.at.x,z-G.at.y)<12&&now-G.when<2000)return;G.at.set(x,z);G.when=now;G.U.mc.value.set(x,z);
+G.cam.position.set(x,h0+60,z);G.cam.lookAt(x,h0,z);const pv=P.visible,sh=R.shadowMap.autoUpdate,wg=WU.wgr.value;G.mesh.visible=false;P.visible=false;R.shadowMap.autoUpdate=false;WU.wgr.value=0;
+R.setRenderTarget(G.rt);R.render(S,G.cam);R.setRenderTarget(null);P.visible=pv;G.mesh.visible=true;R.shadowMap.autoUpdate=sh;WU.wgr.value=wg}
 let wetAt=0;const wetScan=()=>{if(performance.now()-wetAt<1500)return;wetAt=performance.now();envg.traverse(o=>{const m=o.material;if(!o.isMesh||o.isInstancedMesh||!m||m.userData.wet||m.side===THREE.DoubleSide||!(m.isMeshLambertMaterial||m.isMeshPhongMaterial))return;m.userData.wet=1;m.onBeforeCompile=wetShader;m.needsUpdate=true})};
 // condensation trails: wingtips in hard turns, climbs or rain; jet engines in rain or very high up
 let trails=null,trailAt=0;
@@ -573,7 +620,7 @@ setInterval(()=>{const m=$('mfd'),r=m&&m.getBoundingClientRect(),on=!!r&&r.width
 function settings(back){panel('<h2>Settings</h2>');const d=$('panel').lastChild;
 const row=(label,list,get,set,key)=>{const b=document.createElement('button'),show=()=>b.textContent=label+': '+list[get()];b.style.display='block';b.style.margin='5px auto';show();b.onclick=()=>{set((get()+1)%list.length);show();try{if(key=='x'){localStorage.skySaver=+saver;localStorage.skyAuto=+autoSave}else localStorage[key]=get()}catch(e){}};d.append(b)},OO=['On','Off'],head=t=>d.insertAdjacentHTML('beforeend','<p><b>'+t+'</b></p>');
 head('Weather');row('Weather',WX,()=>wsel,v=>wsel=v,'skyWxSel');row('Weather effects on flight',OO,()=>fxsel,v=>fxsel=v,'skyFxSel');row('Time',TIMES,()=>tsel,v=>tsel=v,'skyTimeSel');
-head('Map');row('Realistic water',OO,()=>+!hdWater,v=>{hdWater=!v;WU.whd.value=+hdWater},'skyWater');row('Data saver (next map load)',OO,()=>+!saver,v=>saver=!v,'x');row('Auto data saver on slow internet',OO,()=>+!autoSave,v=>autoSave=!v,'x');row('Landmark names',OO,()=>+namesOff,v=>{namesOff=!!v;const g=envg.getObjectByName('places');if(g)g.visible=!v},'skyNames');
+head('Map');row('Realistic grass',OO,()=>+!hdGrass,v=>{hdGrass=!v;WU.wgr.value=+hdGrass},'skyGrass');row('Realistic water',OO,()=>+!hdWater,v=>{hdWater=!v;WU.whd.value=+hdWater},'skyWater');row('Data saver (next map load)',OO,()=>+!saver,v=>saver=!v,'x');row('Auto data saver on slow internet',OO,()=>+!autoSave,v=>autoSave=!v,'x');row('Landmark names',OO,()=>+namesOff,v=>{namesOff=!!v;const g=envg.getObjectByName('places');if(g)g.visible=!v},'skyNames');
 head('Help and feel');row('Controls',['Throttle left, yoke right','Yoke left, throttle right'],()=>+document.documentElement.classList.contains('swap'),v=>document.documentElement.classList.toggle('swap',!!v),'skySwap');row('Step-by-step guidance',OO,()=>+helpOff,v=>helpOff=!!v,'skyHelpOff');row(navigator.vibrate?'Vibration':'Vibration (not supported on this device)',OO,()=>+vibOff,v=>{vibOff=!!v;buzz(80)},'skyVibOff');
 {const b=document.createElement('button');b.textContent='Privacy and data';b.onclick=()=>privacy(()=>settings(back));d.append(b)}
 {const b=document.createElement('button');b.textContent='About and credits';b.onclick=()=>about(()=>settings(back));d.append(b)}
@@ -1356,7 +1403,7 @@ S.fog.color.copy(u.hor.value);S.background.copy(u.hor.value);S.fog.near=[900,500
 hemi.intensity=(tod==2?M.max(k.h,.65):k.h)*(wx==2?.85:1);sun.intensity=k.i*[1,.45,.25][wx];sun.color.set(k.c);
 tint(cm.color,g*.6,k.cl);cm.emissive.set(k.ce);tint(sm.color,g*.6,k.cl);sm.opacity=tod==2?.55:.9;
 tint(u.cc.value,g*.7,[0xffffff,0xffc9a0,0x39435c][tod]);tint(u.cs.value,g,[0x93a6c0,0x7a5670,0x0d1220][tod]);u.cv.value=[.46,.66,.9][wx];u.night.value=tod==2?1:0;u.t.value+=dt||0;extra.visible=true;{let mist=0;extra.children.forEach((c,i)=>{c.visible=wx>0||i<30;if(c.visible)mist=M.max(mist,1-c.position.distanceTo(s.pos)/(c.scale.x*.4))});if(mist>0){S.fog.near*=1-mist;S.fog.far+=(350-S.fog.far)*M.min(1,mist*1.6)}}
-WU.wt.value+=dt||0;WU.wsky.value.copy(u.hor.value).lerp(u.top.value,.35);WU.wsun.value.copy(u.sd.value);WU.wglint.value.copy(u.glow.value);WU.wlit.value=[1,.75,.25][tod];if(hdWater)wetScan();
+WU.wt.value+=dt||0;WU.wsky.value.copy(u.hor.value).lerp(u.top.value,.35);WU.wsun.value.copy(u.sd.value);WU.wglint.value.copy(u.glow.value);WU.wlit.value=[1,.75,.25][tod];if(hdWater||hdGrass)wetScan();
 sun.position.set(s.pos.x+k.sd[0]*90,s.pos.y+M.max(14,k.sd[1]*120),s.pos.z+k.sd[2]*90);
 stars.visible=tod==2&&wx==0;stars.position.copy(s.pos);landing.intensity=tod==2?2.5:0;
 lamps.visible=tod>0||wx==2;if(lamps.visible&&(lampRW!==RW||lampSolids!==solids))buildLamps();
@@ -1423,7 +1470,7 @@ const fov=inside?(C.aspect<1?(fullV?96:86):C.aspect>1.9?64:70):(C.aspect<.7?74:6
 if(inside){const tx=M.tan(fov*M.PI/360)*C.aspect;cab.scale.set(M.max(1.12,M.min(1.6,tx/.75)),family()=='regional'?1.04:1.28,1)}
 if(inside){const ease=M.min(1,dt*12),go=(o,p,v)=>o[p]+=(v-o[p])*ease,wh=stk.userData.wheel;if(wh){go(wh.rotation,'z',-keys.x*.8);go(stk.position,'z',-.66+keys.y*.045)}else{go(stk.rotation,'z',-keys.x*.35);go(stk.rotation,'x',keys.y*.3)}for(const g of levers){const n=D.levers.length,q=g.userData.q,t=q==0?$('thr').value/100:q==n-1?mix:1;if(A.quad)go(g.rotation,'x',.55-t*1.1);else go(g.position,'z',-.74-t*.08)}
 const gl=cab.userData.gear,fh=cab.userData.flap;if(gl){go(gl.arm.rotation,'x',gear?.6:-.6);const col=gearK==1?0x2fe06a:gearK==0?0x222522:0xff3b30;const unsafe=AL('GEAR_UNSAFE')||AL('GEAR_CONFIG')&&(!gear||gearK<1);gl.lts.children.forEach(l=>l.material.color.setHex(unsafe?(blink()?0xff3b30:0x40100c):col))}if(fh)go(fh.position,'z',flaps/(A.f.length-1)*.1-.05);if(frame++%3==0)screens()}
-instTick(t,dt);fxTick(t,dt);weather(dt);crashFx(dt);const gs=M.atan2(s.pos.y,M.max(1,s.pos.z-300))*57.3;papi.forEach((p,i)=>{const col=gs>2.5+i*.33?0xffffff:0xff1a1a;p.color.setHex(col);p.emissive.setHex(col)});guide(t);draw();keepAboveGround();contrails();R.render(S,C);requestAnimationFrame(loop)}
+instTick(t,dt);fxTick(t,dt);weather(dt);crashFx(dt);const gs=M.atan2(s.pos.y,M.max(1,s.pos.z-300))*57.3;papi.forEach((p,i)=>{const col=gs>2.5+i*.33?0xffffff:0xff1a1a;p.color.setHex(col);p.emissive.setHex(col)});guide(t);draw();keepAboveGround();contrails();grassTick();if(hdWater)mirrorPass();R.render(S,C);requestAnimationFrame(loop)}
 // ---- alert and flight-stage animation, matched to each plane's warning profile ----
 const calm=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 const AL=c=>!!W_.on[c],blink=()=>calm||(performance.now()/420|0)%2==0;
